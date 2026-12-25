@@ -1,0 +1,42 @@
+[project]
+name = "crew-resume-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "benjamin-12104", email = "balajijanarthanan.it@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "streamlit>=1.40.0",
+    "crewai>=0.130.0",
+    "crewai-tools>=0.40.0",
+    "python-dotenv>=1.0.0",
+    "chromadb>=1.5.0",
+    "sentence-transformers>=3.0.0",
+    "pymupdf>=1.26.0",
+    "torch>=2.2.0",
+]
+
+[project.scripts]
+crew-resume-agent = "crew_resume_agent:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
