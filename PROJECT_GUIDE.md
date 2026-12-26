@@ -120,7 +120,9 @@ crew-resume-agent/
         ├── app.py            # Streamlit script that starts the UI
         ├── ui.py             # Resume Tailor tab: Streamlit UI and state machine
         ├── evaluation_tab.py # Evaluation tab: read-only dashboard of saved reports
+        ├── progress.py       # Thread-safe live agent/work progress for the UI
         ├── config.py         # Settings, environment loading, constants
+        ├── rate_limit.py     # Global request pacer + Groq 429 handling
         ├── crew.py           # Agents, tasks, prompts, crew runs
         ├── tools.py          # PDF reader, PDF search, scraper, web search
         └── workflow.py       # Background workers + temporary PDF handling
@@ -139,9 +141,9 @@ The code is split **by responsibility**:
 | Layer | File | Responsibility |
 |---|---|---|
 | Entry | `__init__.py`, `app.py` | Start the web app |
-| Presentation | `ui.py`, `evaluation_tab.py` | Draw the page and evaluation dashboard, handle clicks, show results |
-| Orchestration | `workflow.py` | Run AI work in background threads, manage temp files |
-| AI logic | `crew.py` | Define agents, tasks, prompts, and run the crews |
+| Presentation | `ui.py`, `evaluation_tab.py` | Draw the page and evaluation dashboard, handle clicks, show results and live progress |
+| Orchestration | `workflow.py`, `progress.py` | Run AI work in background threads, collect live agent/tool progress, manage temp files |
+| AI logic | `crew.py`, `rate_limit.py` | Define agents, tasks, prompts, run crews, pace requests and handle Groq 429s |
 | Capabilities | `tools.py` | Give agents ways to read PDFs, scrape pages, search |
 | Settings | `config.py` | One place for model names, limits, env variables |
 
@@ -157,10 +159,12 @@ Loads `.env` files once and defines constants used by the other modules.
 |---|---|
 | `PROJECT_ROOT` | Project folder, found from this file's location |
 | `GROQ_API_BASE_URL` | Groq's OpenAI-compatible API URL |
-| `GROQ_LLM_MODEL` | `"openai/openai/gpt-oss-120b"` (see note below) |
+| `GROQ_LLM_MODEL` | `"groq/openai/gpt-oss-120b"` (see note below) |
 | `GROQ_MAX_TOKENS` | `1536` — maximum tokens per model response |
-| `CREW_MAX_RPM` | `2` — max AI requests per minute per crew |
-| `MAX_CLARIFICATION_QUESTIONS` | `5` — max follow-up questions asked to the user |
+| `CREW_MAX_RPM` | `2` — shared pacing limit for every LLM request |
+| `GROQ_RATE_LIMIT_MAX_RETRIES` | `1` — max retry for a short transient 429 |
+| `GROQ_MAX_RETRY_WAIT_SECONDS` | `65` — longest server-suggested wait retried |
+| `MAX_CLARIFICATION_QUESTIONS` | `3` — max follow-up questions asked to the user |
 | `EMBEDDING_MODEL` | Local model for semantic resume search |
 
 Helper functions:
@@ -169,10 +173,27 @@ Helper functions:
 - `has_serper_key()` — true if `SERPER_API_KEY` is set.
 - `default_groq_api_key()` — returns `GROQ_API_KEY` for pre-filling the UI.
 
-**Why the model name has two `openai/` parts:** CrewAI treats the part before
-the first `/` as the provider (`openai`) and sends the rest
-(`openai/gpt-oss-120b`) to Groq as the model ID. Groq's actual model ID is
-`openai/gpt-oss-120b`.
+**Why the model name is `groq/openai/gpt-oss-120b`:** CrewAI has no native Groq
+provider, so the `groq/` prefix selects CrewAI's LiteLLM fallback. LiteLLM
+removes that prefix and sends `openai/gpt-oss-120b` to Groq's OpenAI-compatible
+endpoint. The project depends on `crewai[litellm]` for this path. Litellm also
+receives `num_retries=0` and `max_retries=0` from `create_llm`, which disables
+hidden SDK retries.
+
+**`rate_limit.py`** (shared pacing and 429 handling):
+
+- `RequestPacer` reserves evenly-spaced request start times (at 2 RPM, one
+  request about every 30.5 seconds) using a lock and monotonic clock.
+- `get_request_pacer(max_rpm)` returns one shared pacer per RPM setting for the
+  whole process, so both crews and the direct follow-up-question call share it.
+- `GroqRateLimitError` is raised when retries are exhausted or the daily quota
+  is gone, with a message explaining what to do.
+- `parse_retry_after_seconds` reads a `Retry-After` header or Groq's
+  `try again in 14m24s` hint.
+- `call_with_rate_limit` paces before each attempt, raises immediately with an
+  actionable message for daily `RPD`/`TPD` quota errors (no retry), retries a
+  short transient 429 once after the suggested wait, and never sleeps for a
+  hint longer than `GROQ_MAX_RETRY_WAIT_SECONDS`.
 
 ---
 
@@ -210,9 +231,12 @@ This is where the agents, tasks, and prompts live.
 
 #### Shared helpers
 
-- `create_llm(groq_api_key)` — creates the Groq LLM connection.
-- `_make_agent(...)` — creates an agent with shared settings (`max_iter=3`,
-  `verbose=False`).
+- `create_llm(groq_api_key)` — creates a `RateLimitedGroqLLM` (a CrewAI `LLM`
+  subclass) with `num_retries=0`, `max_retries=0`, and `is_litellm=True`; its
+  `call` method runs through the shared pacer and 429 handler instead of
+  CrewAI's built-in retry wrapper.
+- `_make_agent(...)` — creates an agent with shared settings (`max_iter=2`,
+  `max_retry_limit=0`, `verbose=False`).
 - `format_clarifications(clarifications)` — turns the user's question/answer
   pairs into text that can be placed in a prompt.
 
@@ -257,7 +281,7 @@ This is where the agents, tasks, and prompts live.
 
 `parse_questions(raw)` handles the JSON response safely. If the response is not
 valid JSON, it falls back to collecting lines that end with `?` and limits the
-list to 5 unique questions.
+list to `MAX_CLARIFICATION_QUESTIONS` (3) unique questions.
 
 If no questions are needed, the list is empty and the UI skips the question
 screen automatically.
@@ -297,8 +321,8 @@ Two worker functions exist, one per phase:
 
 | Function | Purpose | Queue result |
 |---|---|---|
-| `analyze_worker(run_inputs, result_queue)` | Runs Phase 1 | `("finished", analysis_dict)` or `("failed", error_text)` |
-| `generate_worker(run_inputs, analysis, clarifications, result_queue)` | Runs Phase 2 | `("finished", {"tailored": ..., "interview": ...})` or `("failed", error_text)` |
+| `analyze_worker(run_inputs, result_queue, progress=None)` | Runs Phase 1 | `("finished", analysis_dict)` or `("failed", error_text)` |
+| `generate_worker(run_inputs, analysis, clarifications, result_queue, progress=None)` | Runs Phase 2 | `("finished", {"tailored": ..., "interview": ...})` or `("failed", error_text)` |
 
 Both workers use two small helpers:
 
@@ -307,6 +331,19 @@ Both workers use two small helpers:
   tools only read files inside the current working directory.
 - `_remove_file(path)` — deletes the temporary PDF when the worker finishes,
   even if something failed.
+
+#### Live progress (`progress.py`)
+
+- `WorkProgress` holds a small thread-safe snapshot: current agent, current
+  action, and up to 40 recent agent/tool steps.
+- `track_work_progress(progress)` temporarily listens to CrewAI's event bus
+  while a worker runs. Agent start/finish events update the current agent,
+  tool events record tool use and errors, and direct clarifier LLM calls are
+  shown as the **Clarifier** step.
+- Each worker wraps its crew call in `track_work_progress(progress)`; the UI
+  thread polls `progress.snapshot()` and updates the status dropdown without
+  blocking. On an exception, the worker records the error in the progress log
+  before putting the failure on the queue.
 
 ---
 
@@ -325,11 +362,11 @@ The page stores its current step in `st.session_state["phase"]`:
 | Phase | What the user sees | What happens next |
 |---|---|---|
 | `input` | Form with two tabs: **Resume & Job Details** and **Groq API Key** | Clicking **Generate** validates the form, saves `run_inputs`, locks inputs, moves to `analyzing` |
-| `analyzing` | Loading message; all inputs disabled | `analyze_worker` runs. If questions exist → `questions`; if not → `generating`; on error → `error` |
-| `questions` | Optional text boxes for each AI question + extra info box; buttons **Continue & Generate** and **Skip & Generate** | Saves answers, moves to `generating` |
-| `generating` | Loading message; all inputs disabled | `generate_worker` runs. On success → `completed`; on error → `error` |
-| `completed` | Top success banner, sidebar resume preview, result tabs, **Start New** | Clicking **Start New** clears state and returns to `input` |
-| `error` | Top error message, **Start New** | Clicking **Start New** returns to `input` |
+| `analyzing` | Collapsible status dropdown with the active agent/action and work log; all inputs disabled | `analyze_worker` runs. If questions exist → `questions`; if not → `generating`; on error → `error` |
+| `questions` | Optional text boxes for each AI question + extra info box; last work log dropdown; buttons **Continue & Generate** and **Skip & Generate** | Saves answers, moves to `generating` |
+| `generating` | Collapsible status dropdown with the active agent/action and work log; all inputs disabled | `generate_worker` runs. On success → `completed`; on error → `error` |
+| `completed` | Top success banner, saved work log dropdown, sidebar resume preview, result tabs, **Start New** | Clicking **Start New** clears state and returns to `input` |
+| `error` | Top error message, saved work log dropdown, **Start New** | Clicking **Start New** returns to `input` |
 
 #### Session-state keys
 
@@ -343,6 +380,7 @@ The page stores its current step in `st.session_state["phase"]`:
 | `results` | `{"tailored": ..., "interview": ...}` |
 | `error` | Last error message, if any |
 | `just_completed` | True once after completion so the toast shows only once |
+| `last_progress` | Snapshot of the last phase's agent/tool work log, shown in the saved details dropdown |
 | `groq_api_key` | The API key input widget (pre-filled from `.env`) |
 
 #### Important UI functions
@@ -351,12 +389,14 @@ The page stores its current step in `st.session_state["phase"]`:
 |---|---|
 | `_init_state()` | Creates default session-state values on first load |
 | `_reset_app()` | Removes run data and widget keys, then reruns to `input` |
-| `_run_worker_in_background(target, args, message)` | Starts a worker thread, shows a loading message, waits for the queue result, returns `(kind, payload)` |
+| `_run_worker_in_background(target, args, message, progress=None)` | Starts a worker thread, shows a collapsible `st.status` dropdown updated with the active agent/action and work log, waits for the queue result, returns `(kind, payload)` |
+| `_progress_label(snapshot, fallback)` / `_progress_details(snapshot)` | Build the always-visible status label and the Markdown inside the expandable work log |
+| `_render_saved_work_details()` | Shows the last phase's `last_progress` snapshot in a **Show agent work details** dropdown on later screens |
 | `_render_inputs(locked)` | Draws the two input tabs and returns the current values |
 | `_render_questions(top_notice)` | Draws the follow-up questions, collects answers, handles **Continue** / **Skip** |
 | `_render_results(top_notice)` | Shows completion banner, toast, sidebar preview, and result tabs |
 | `_render_tailor_tab()` | Runs the original workflow state machine shown in the **Resume Tailor** tab |
-| `render_evaluation_tab()` (in `evaluation_tab.py`) | Draws the **Evaluation** tab: report selector, every summary metric, failed cases, recommendations, downloads |
+| `render_evaluation_tab()` (in `evaluation_tab.py`) | Draws the **Evaluation** tab: report selector, basic metrics, failed cases, recommendations, downloads |
 | `render_app()` | Ties the page, **Resume Tailor** tab, and **Evaluation** tab together |
 
 #### Evaluation tab (`evaluation_tab.py`)
@@ -365,10 +405,12 @@ The page stores its current step in `st.session_state["phase"]`:
   `evaluation/reports/` (override with `EVALUATION_REPORTS_DIR` if needed).
 - Defaults to the report with the most successful workflow executions, then
   lets you switch reports with the **Evaluation report** dropdown.
-- Shows scope/execution counts, headline metrics, output quality, task counts,
-  per-agent performance (including an "all metrics" expander per agent),
-  execution performance and token usage, tool usage details, failed cases,
-  recommendations, all case results, and JSON/CSV/Markdown download buttons.
+- Shows scope and execution/rejection counts, the basic metrics (task
+  completion, answer accuracy, tool usage accuracy, failure rate, validation
+  rejection accuracy), performance (execution time, LLM calls, tokens, API
+  failures), failed cases with reasons, recommendations, an all-case table, and
+  JSON/CSV/Markdown download buttons. Detailed per-agent checks, quality
+  heuristics, and output text are not included.
 - It never calls the evaluator, agents, tools, or any API; it is purely a
   read-only view of saved reports.
 - The original workflow behaviour is unchanged; **Start New** still resets the
@@ -509,16 +551,28 @@ Groq free-tier limits for this project's use:
 
 | Limit | Value | How the project handles it |
 |---|---|---|
-| Requests per minute | 10 | Each crew uses `max_rpm=2` (`CREW_MAX_RPM`) |
-| Requests per day | 100 | Each agent has `max_iter=3` to avoid extra tool loops |
-| Tokens per minute | 8K | Captions/prompts are kept concise; `GROQ_MAX_TOKENS=1536` |
-| Tokens per day | 200K | Same as above; avoid running many generations at once |
+| Requests per minute | 10 | A process-wide `RequestPacer` spaces every LLM attempt at `CREW_MAX_RPM = 2` (~30.5 s between starts), including the clarifier call |
+| Requests per day | 100 | Impossible to increase with RPM pacing; each workflow uses roughly 7–9 requests, so the app reports RPD exhaustion clearly instead of retrying/wasting requests. `max_iter=2` and `max_retry_limit=0` limit extra loops/retries |
+| Tokens per minute | 8K | Concise prompts; `GROQ_MAX_TOKENS=1536`; requests are spaced out |
+| Tokens per day | 200K | Same as above; avoid running several generations/live evaluations at once |
 
-The two phases run as **separate crews**, so each crew has its own `max_rpm=2`
-pacing. There is also one extra LLM call for follow-up questions. Because the
-user usually spends some seconds answering or skipping questions between
-phases, and each phase is paced slowly, the app stays comfortably under the
-10 requests/minute limit.
+The two phases run as **separate crews**, but they share one pacer with the
+single direct follow-up-question call. Pacing alone was not enough in earlier
+runs for two reasons:
+
+1. CrewAI's `max_rpm` pacing is per crew and does not cover the direct
+   clarifier call; it also did not stop hidden retries.
+2. CrewAI, LiteLLM, and the OpenAI SDK could silently retry a 429. One failed
+   logical call became several HTTP requests; the saved `smoke_live` report
+   showed 4 captured LLM calls for one failed case (1 success + 3 identical 429
+   failures).
+
+The app now disables those hidden retries (`num_retries=0`, `max_retries=0`,
+`max_retry_limit=0`), unwraps CrewAI's own retry wrapper, paces every attempt,
+never retries a daily `RPD`/`TPD` quota error, and retries a short transient 429
+at most once. A daily quota 429 looks like `requests per day (RPD): Limit 100,
+Used 100, Requested 1`; lowering `max_rpm` cannot fix it because the daily cap is
+separate from the per-minute cap.
 
 **Important:** `openai/gpt-oss-120b` spends tokens on internal reasoning. If
 `max_tokens` is set too low (for example 100), the response can be empty. Keep
@@ -533,14 +587,16 @@ phases, and each phase is paced slowly, the app stays comfortably under the
 Edit `config.py`:
 
 ```python
-GROQ_LLM_MODEL = "openai/openai/gpt-oss-120b"
+GROQ_LLM_MODEL = "groq/openai/gpt-oss-120b"
 GROQ_MAX_TOKENS = 1536
 CREW_MAX_RPM = 2
+GROQ_RATE_LIMIT_MAX_RETRIES = 1
+GROQ_MAX_RETRY_WAIT_SECONDS = 65
 ```
 
 ### Change how many follow-up questions the AI may ask
 
-Edit `MAX_CLARIFICATION_QUESTIONS` in `config.py` (default `5`).
+Edit `MAX_CLARIFICATION_QUESTIONS` in `config.py` (default `3`).
 
 ### Change the wording of the follow-up questions
 
@@ -613,7 +669,7 @@ uv run python -m py_compile src/crew_resume_agent/*.py
 | `SERPER_API_KEY is missing` | Add it to `.env` and restart the app |
 | `Please provide: Groq API Key` | Paste a Groq key in the Groq API Key tab or set `GROQ_API_KEY` in `.env` |
 | Groq 401 | Invalid key — get one at https://console.groq.com/keys |
-| Groq 429 | Rate limit reached — wait a minute or check daily limit |
+| Groq 429 | Rate limit reached. If the message mentions `requests per day (RPD)`/`tokens per day (TPD)` such as `Limit 100, Used 100, Requested 1`, the daily quota is exhausted: wait for reset, use another key, or run fewer live cases. Lowering `max_rpm` cannot increase the daily cap. Short per-minute 429s are retried once automatically; long waits are reported instead of slept. |
 | Empty AI response | `max_tokens` too low for the reasoning model — keep it around 1000–2000 |
 | PDF upload fails | Use a text-based PDF (not a scanned image); it must end in `.pdf` |
 | Scraping fails | Some job sites block scrapers; try another posting URL |
@@ -628,16 +684,10 @@ uv run python -m py_compile src/crew_resume_agent/*.py
    uv run python - <<'PY'
    import os
    from dotenv import load_dotenv
-   from crewai import LLM
+   from crew_resume_agent.crew import create_llm
 
    load_dotenv(".env")
-   llm = LLM(
-       model="openai/openai/gpt-oss-120b",
-       base_url="https://api.groq.com/openai/v1",
-       api_key=os.environ["GROQ_API_KEY"],
-       max_tokens=400,
-       reasoning_effort="low",
-   )
+   llm = create_llm(os.environ["GROQ_API_KEY"])
    print(llm.call("Reply with exactly: GROQ_OK"))
    PY
    ```
@@ -651,11 +701,13 @@ uv run python -m py_compile src/crew_resume_agent/*.py
    PY
    ```
 
-3. **Running a full generation:** open the app, fill the form, watch the
-   loading message, answer or skip the questions if shown, and check the
-   top notification, sidebar preview, and both result tabs.
+3. **Running a full generation:** open the app, fill the form, click
+   **Generate**, and confirm the status dropdown shows the current agent and
+   updates as tools and tasks progress. Answer or skip the questions if shown,
+   then check the top notification, work log dropdown, sidebar preview, and
+   both result tabs.
 4. **Evaluation tab:** open the **Evaluation** tab and switch the
-   **Evaluation report** dropdown between the saved reports. Confirm the
+   **Evaluation report** dropdown between the saved reports. Confirm the basic
    metrics update and the download buttons work without making any API call.
 
 ---

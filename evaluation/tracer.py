@@ -2,9 +2,9 @@
 
 This module records three things without editing any agent, task, or tool:
 
-1. **LLM calls and tokens** - concrete CrewAI provider ``call`` methods (for
-   example ``OpenAICompletion.call``, which is what ``LLM(...)`` actually
-   returns for Groq) are temporarily wrapped while a test case is running.
+1. **LLM calls and tokens** - concrete CrewAI provider ``call`` methods
+   (including the app's ``RateLimitedGroqLLM.call`` override) are temporarily
+   wrapped while a test case is running.
    Before and after each call we read CrewAI's own token counter, so we get
    accurate request counts and token deltas (including the tool-calling
    iterations that CrewAI's public events do not expose).

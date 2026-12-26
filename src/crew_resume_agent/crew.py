@@ -20,15 +20,18 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from crewai import Agent, Crew, LLM, Task
+from crewai import Agent, Crew, LLM, Task, Process
 
 from .config import (
     CREW_MAX_RPM,
     GROQ_API_BASE_URL,
     GROQ_LLM_MODEL,
+    GROQ_MAX_RETRY_WAIT_SECONDS,
     GROQ_MAX_TOKENS,
+    GROQ_RATE_LIMIT_MAX_RETRIES,
     MAX_CLARIFICATION_QUESTIONS,
 )
+from .rate_limit import call_with_rate_limit, get_request_pacer
 from .tools import create_tools
 
 
@@ -36,15 +39,64 @@ from .tools import create_tools
 # Shared helpers
 # ---------------------------------------------------------------------------
 
+def _unwrap_crewai_retry_wrapper(method: Any) -> Any:
+    """Return the provider call under CrewAI's own 429 retry wrapper.
+
+    ``BaseLLM.__init_subclass__`` silently wraps every concrete ``call`` method
+    with ``run_with_rate_limit_retry`` (up to 3 attempts). Because that wrapper
+    lives below any instance override, a single RPD 429 still became 3 HTTP
+    requests. Calling the original method lets our pacer and quota handler own
+    all retries.
+    """
+    seen: set[int] = set()
+    while (
+        getattr(method, "_crewai_rate_limit_wrapped", False)
+        and hasattr(method, "__wrapped__")
+        and id(method) not in seen
+    ):
+        seen.add(id(method))
+        method = method.__wrapped__
+    return method
+
+
+_RAW_CREWAI_LLM_CALL = _unwrap_crewai_retry_wrapper(LLM.call)
+
+
+class RateLimitedGroqLLM(LLM):
+    """Groq LLM with global request pacing and explicit, bounded 429 retries."""
+
+    def call(self, *args: Any, **kwargs: Any) -> Any:
+        return call_with_rate_limit(
+            lambda: _RAW_CREWAI_LLM_CALL(self, *args, **kwargs),
+            pacer=get_request_pacer(CREW_MAX_RPM),
+            max_retries=GROQ_RATE_LIMIT_MAX_RETRIES,
+            max_wait_seconds=GROQ_MAX_RETRY_WAIT_SECONDS,
+        )
+
+    # Tell CrewAI's BaseLLM.__init_subclass__ not to wrap this method again.
+    call._crewai_rate_limit_wrapped = True  # type: ignore[attr-defined]
+
+
 def create_llm(groq_api_key: str) -> LLM:
-    """Create the Groq-backed LLM used by every agent."""
-    return LLM(
+    """Create the Groq-backed LLM used by every agent.
+
+    ``num_retries=0`` and ``max_retries=0`` disable the hidden retries inside
+    LiteLLM and the OpenAI SDK, so one failed HTTP request does not multiply
+    into several. ``RateLimitedGroqLLM.call`` replaces CrewAI's built-in retry
+    wrapper with process-wide pacing and an explicit RPD/TPD check.
+    """
+    return RateLimitedGroqLLM(
         model=GROQ_LLM_MODEL,
         base_url=GROQ_API_BASE_URL,
         api_key=groq_api_key,
         max_tokens=GROQ_MAX_TOKENS,
-        reasoning_effort="low",
+        # reasoning_effort="low",
         temperature=0.2,
+        # Force the LiteLLM path so the retry-disabling parameters below are
+        # forwarded to litellm.completion and the OpenAI SDK client it builds.
+        is_litellm=True,
+        num_retries=0,
+        max_retries=0,
     )
 
 
@@ -63,7 +115,10 @@ def _make_agent(
         tools=tools or [],
         llm=llm,
         verbose=False,
-        max_iter=3,
+        max_iter=2,
+        # Rate limits should stop cleanly instead of re-running a whole task
+        # up to two more times and burning more daily requests.
+        max_retry_limit=0,
     )
 
 
@@ -204,6 +259,9 @@ def run_analysis_crew(
     llm = create_llm(groq_api_key)
     tools = create_tools(resume_file_path)
 
+    print(tools["scrape"].name)
+    print(tools["search"].name)
+
     researcher = _make_agent(
         llm,
         role="Tech Job Researcher",
@@ -214,8 +272,8 @@ def run_analysis_crew(
         backstory=(
             "As a Job Researcher, your prowess in navigating and extracting critical "
             "information from job postings is unmatched. Your skills help pinpoint the "
-            "necessary qualifications and skills sought by employers, forming the "
-            "foundation for effective application tailoring."
+            # "necessary qualifications and skills sought by employers, forming the "
+            # "foundation for effective application tailoring."
         ),
         tools=[tools["scrape"], tools["search"]],
     )
@@ -227,7 +285,7 @@ def run_analysis_crew(
         backstory=(
             "Equipped with analytical prowess, you dissect and synthesize information "
             "from diverse sources to craft comprehensive personal and professional "
-            "profiles, laying the groundwork for personalized resume enhancements."
+            # "profiles, laying the groundwork for personalized resume enhancements."
         ),
         tools=[
             tools["scrape"],
@@ -268,8 +326,9 @@ def run_analysis_crew(
     crew = Crew(
         agents=[researcher, profiler],
         tasks=[research_task, profile_task],
-        verbose=False,
+        verbose=True,
         max_rpm=CREW_MAX_RPM,
+        process=Process.sequential,
     )
     result = crew.kickoff(
         inputs={
@@ -413,8 +472,9 @@ def run_generation_crew(
     crew = Crew(
         agents=[resume_strategist, interview_preparer],
         tasks=[resume_strategy_task, interview_preparation_task],
-        verbose=False,
+        verbose=True,
         max_rpm=CREW_MAX_RPM,
+        process = Process.sequential
     )
     result = crew.kickoff(
         inputs={

@@ -1,9 +1,10 @@
-"""Evaluation dashboard tab for the Streamlit app.
+"""Basic Evaluation tab for the Streamlit app.
 
 This tab is read-only. It discovers the JSON reports written by
 ``python -m evaluation.evaluator`` under ``evaluation/reports/`` and displays
-every metric from the selected report. Opening or interacting with the tab
-never runs the workflow or makes an API call.
+only the core deterministic metrics: execution/validation counts, task
+completion, answer accuracy, tool usage accuracy, failure rate, execution time,
+LLM calls, and tokens. Opening the tab never runs the workflow or an API.
 """
 
 from __future__ import annotations
@@ -21,96 +22,24 @@ from .config import PROJECT_ROOT
 REPORT_FILENAME = "evaluation_report.json"
 
 # (field name, display label, format kind)
-COUNT_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("workflow_executed", "Workflow executions attempted", "int"),
-    ("successful_executions", "Successful executions", "int"),
-    ("failed_executions", "Failed executions", "int"),
-    ("rejected_as_expected", "Validation rejections handled as expected", "int"),
-    ("unexpected_outcomes", "Unexpected validation outcomes", "int"),
-    ("planned_not_executed", "Valid cases planned but not executed (dry run)", "int"),
-    ("validation_rejected_cases", "Cases rejected by validation", "int"),
-    ("expected_rejections_total", "Expected rejection cases", "int"),
-    ("validation_false_rejections", "Valid cases falsely rejected", "int"),
-)
-
-QUALITY_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("relevance", "Relevance", "num"),
-    ("completeness", "Completeness", "num"),
-    ("correctness", "Correctness", "num"),
-    ("clarity", "Clarity", "num"),
-    ("overall_quality", "Overall quality", "num"),
-    ("hallucination_checked_outputs", "Hallucination-checked outputs", "int"),
-    ("hallucinating_outputs", "Hallucinating outputs", "int"),
-    ("hallucination_rate", "Unsupported-claim rate", "pct"),
-    ("hallucination_terms", "Flagged terms", "value"),
-)
-
-TASK_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("completed_tasks", "Completed tasks", "int"),
-    ("evaluated_tasks", "Evaluated tasks", "int"),
-    ("correct_task_outputs", "Correct task outputs", "int"),
-    ("evaluated_task_outputs", "Evaluated task outputs", "int"),
-)
-
-TOOL_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("total_calls", "Total tool calls", "int"),
-    ("failed_calls", "Failed tool calls", "int"),
-    ("incorrect_calls", "Incorrect tool selections", "int"),
-    ("unnecessary_or_duplicate_calls", "Unnecessary or duplicate calls", "int"),
-    ("expected_tools_found", "Expected tools found", "int"),
-    ("expected_tools_total", "Expected tools total", "int"),
-    ("expected_tool_coverage", "Expected tool coverage", "pct"),
-    ("correct_selections", "Correct tool selections", "int"),
-    ("evaluated_selections", "Evaluated tool selections", "int"),
+BASIC_METRIC_FIELDS: tuple[tuple[str, str, str], ...] = (
+    ("task_completion_rate", "Task completion rate", "pct"),
+    ("answer_accuracy", "Answer / task accuracy", "pct"),
     ("tool_usage_accuracy", "Tool usage accuracy", "pct"),
-    ("utilization_checked_calls", "Tool output utilization checks", "int"),
-    ("utilized_calls", "Utilized tool outputs", "int"),
-    ("tool_output_utilization_rate", "Tool output utilization", "pct"),
+    ("failure_rate", "Failure rate", "pct"),
+    ("validation_rejection_accuracy", "Validation rejection accuracy", "pct"),
 )
 
 PERFORMANCE_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("total_execution_time_seconds", "Total workflow execution time", "sec"),
-    ("average_execution_time_seconds", "Average execution time per case", "sec"),
+    ("total_execution_time_seconds", "Total execution time", "sec"),
+    ("average_execution_time_seconds", "Average execution time", "sec"),
     ("successful_llm_calls", "Successful LLM calls", "int"),
     ("failed_llm_calls", "Failed LLM calls", "int"),
     ("total_llm_calls", "Total LLM calls", "int"),
+    ("api_failures", "LLM API failures", "int"),
     ("input_tokens", "Input tokens", "tokens"),
     ("output_tokens", "Output tokens", "tokens"),
     ("total_tokens", "Total tokens", "tokens"),
-    ("cases_with_token_usage", "Cases with token usage", "int"),
-    ("token_usage_missing_calls", "Successful LLM calls missing token usage", "int"),
-    ("token_usage_complete", "Token usage complete", "bool"),
-    ("api_failures", "LLM API failures", "int"),
-    ("retries", "Retries", "value"),
-    ("retries_note", "Retries note", "value"),
-    ("tool_calls", "Tool calls", "int"),
-    ("failed_tool_calls", "Failed tool calls", "int"),
-)
-
-AGENT_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("cases_evaluated", "Cases evaluated", "int"),
-    ("tasks_completed", "Tasks completed", "int"),
-    ("task_completion_rate", "Task completion rate", "pct"),
-    ("accuracy_correct_outputs", "Correct outputs", "int"),
-    ("output_accuracy", "Output accuracy", "pct"),
-    ("average_relevance", "Average relevance", "num"),
-    ("average_completeness", "Average completeness", "num"),
-    ("average_correctness", "Average correctness", "num"),
-    ("average_clarity", "Average clarity", "num"),
-    ("average_quality_score", "Average quality score", "num"),
-    ("tool_usage_accuracy", "Tool usage accuracy", "pct"),
-    ("tool_calls", "Tool calls", "int"),
-    ("expected_tools_found", "Expected tools found", "int"),
-    ("expected_tools_total", "Expected tools total", "int"),
-    ("expected_tool_coverage", "Expected tool coverage", "pct"),
-    ("tool_output_utilization_rate", "Tool output utilization", "pct"),
-    ("average_task_duration_seconds", "Average task duration", "sec"),
-    ("total_task_duration_seconds", "Total task duration", "sec"),
-    ("hallucination_checked_cases", "Hallucination-checked cases", "int"),
-    ("hallucinating_cases", "Hallucinating cases", "int"),
-    ("hallucination_rate", "Unsupported-claim rate", "pct"),
-    ("hallucination_terms", "Flagged terms", "value"),
-    ("overall_score", "Overall score", "num"),
 )
 
 
@@ -193,11 +122,7 @@ def _report_mode(counts: dict[str, Any], cases: list[Any]) -> str:
 def discover_reports(
     reports_dir: str | Path | None = None,
 ) -> list[dict[str, Any]]:
-    """Return summaries for every valid report, newest first.
-
-    Each entry contains the parsed ``report`` plus a few derived fields used
-    by the selector and default-report logic.
-    """
+    """Return summaries for every valid report, newest first."""
     root = Path(reports_dir) if reports_dir is not None else reports_directory()
     if not root.is_dir():
         return []
@@ -233,11 +158,7 @@ def discover_reports(
 
 
 def default_report_name(entries: Sequence[dict[str, Any]]) -> str | None:
-    """Choose the most informative report to show first.
-
-    Prefer reports with completed workflow executions, then the one with the
-    most successful executions; otherwise fall back to the newest report.
-    """
+    """Prefer reports with successful executions, then newest executed report."""
     if not entries:
         return None
     successful = [entry for entry in entries if entry["successful"] > 0]
@@ -270,10 +191,6 @@ def _fmt_pct(value: Any) -> str:
     return "N/A" if value is None else f"{float(value):.2f}%"
 
 
-def _fmt_num(value: Any) -> str:
-    return "N/A" if value is None else f"{float(value):.2f}"
-
-
 def _fmt_seconds(value: Any) -> str:
     return "N/A" if value is None else f"{float(value):,.2f} s"
 
@@ -303,8 +220,6 @@ def _fmt_value(value: Any) -> str:
 def _format_field(value: Any, kind: str) -> str:
     if kind == "pct":
         return _fmt_pct(value)
-    if kind == "num":
-        return _fmt_num(value)
     if kind == "sec":
         return _fmt_seconds(value)
     if kind == "tokens":
@@ -316,32 +231,8 @@ def _format_field(value: Any, kind: str) -> str:
             return f"{int(value):,}"
         except (TypeError, ValueError):
             return _fmt_value(value)
-    if kind == "bool":
-        return _fmt_value(value)
     return _fmt_value(value)
 
-
-def _field_rows(
-    mapping: dict[str, Any],
-    spec: Sequence[tuple[str, str, str]],
-    skip_extras: Sequence[str] = (),
-) -> list[tuple[str, str]]:
-    """Return display rows for every field in ``spec`` plus unexpected extras."""
-    rows: list[tuple[str, str]] = []
-    known: set[str] = set()
-    for key, label, kind in spec:
-        known.add(key)
-        rows.append((label, _format_field(mapping.get(key), kind)))
-    for key, value in mapping.items():
-        if key in known or key in skip_extras:
-            continue
-        rows.append((key.replace("_", " ").capitalize(), _fmt_value(value)))
-    return rows
-
-
-# ---------------------------------------------------------------------------
-# Rendering helpers
-# ---------------------------------------------------------------------------
 
 def _metric_grid(
     items: Sequence[tuple[str, str, str | None]], per_row: int = 4
@@ -356,44 +247,16 @@ def _metric_grid(
                     st.caption(detail)
 
 
-def _render_key_value_table(rows: Sequence[tuple[str, str]]) -> None:
-    if not rows:
-        st.caption("No metrics recorded.")
-        return
-    st.dataframe(
-        [{"Metric": label, "Value": value} for label, value in rows],
-        hide_index=True,
-        width="stretch",
-    )
-
-
-def _clarifier_counts(cases: Sequence[dict[str, Any]]) -> tuple[int, int]:
-    checked = passed = 0
-    for case in cases:
-        if not isinstance(case, dict):
-            continue
-        checks = case.get("checks")
-        if not isinstance(checks, dict):
-            continue
-        clarifier = checks.get("clarifier")
-        if isinstance(clarifier, dict):
-            checked += 1
-            if clarifier.get("passed"):
-                passed += 1
-    return passed, checked
-
-
-def _agent_compact_row(role: str, info: dict[str, Any]) -> dict[str, str]:
-    return {
-        "Agent": role,
-        "Cases": _format_field(info.get("cases_evaluated"), "int"),
-        "Task completion": _format_field(info.get("task_completion_rate"), "pct"),
-        "Output accuracy": _format_field(info.get("output_accuracy"), "pct"),
-        "Quality": _format_field(info.get("average_quality_score"), "num"),
-        "Tool usage": _format_field(info.get("tool_usage_accuracy"), "pct"),
-        "Avg task time": _format_field(info.get("average_task_duration_seconds"), "sec"),
-        "Overall score": _format_field(info.get("overall_score"), "num"),
-    }
+def _basic_metric_rows(
+    metrics: dict[str, Any],
+    counts: dict[str, Any],
+    task_counts: dict[str, Any],
+    tool_counts: dict[str, Any],
+) -> list[tuple[str, str]]:
+    rows: list[tuple[str, str]] = []
+    for key, label, kind in BASIC_METRIC_FIELDS:
+        rows.append((label, _format_field(metrics.get(key), kind)))
+    return rows
 
 
 # ---------------------------------------------------------------------------
@@ -401,7 +264,7 @@ def _agent_compact_row(role: str, info: dict[str, Any]) -> dict[str, str]:
 # ---------------------------------------------------------------------------
 
 def render_evaluation_tab(reports_dir: str | Path | None = None) -> None:
-    """Render the read-only Evaluation tab with every metric from a report."""
+    """Render the read-only Evaluation tab with basic metrics from a report."""
     st.markdown(
         '<div class="section-label">Evaluation Dashboard</div>',
         unsafe_allow_html=True,
@@ -453,26 +316,17 @@ def render_evaluation_tab(reports_dir: str | Path | None = None) -> None:
     scope = summary.get("scope") if isinstance(summary.get("scope"), dict) else {}
     counts = summary.get("counts") if isinstance(summary.get("counts"), dict) else {}
     metrics = summary.get("metrics") if isinstance(summary.get("metrics"), dict) else {}
-    quality = (
-        metrics.get("output_quality")
-        if isinstance(metrics.get("output_quality"), dict)
-        else {}
-    )
     task_counts = (
         summary.get("task_counts") if isinstance(summary.get("task_counts"), dict) else {}
     )
     tool_counts = (
         summary.get("tool_counts") if isinstance(summary.get("tool_counts"), dict) else {}
     )
-    agents = summary.get("agents") if isinstance(summary.get("agents"), dict) else {}
     performance = (
         summary.get("performance") if isinstance(summary.get("performance"), dict) else {}
     )
-    failed_cases = summary.get("failed_cases") if isinstance(summary.get("failed_cases"), list) else []
-    recommendations = (
-        summary.get("recommendations")
-        if isinstance(summary.get("recommendations"), list)
-        else []
+    failed_cases = (
+        summary.get("failed_cases") if isinstance(summary.get("failed_cases"), list) else []
     )
 
     generated = entry["generated_at"] or "unknown time"
@@ -492,22 +346,21 @@ def render_evaluation_tab(reports_dir: str | Path | None = None) -> None:
             "executions failed. They are included in the failure rate and listed "
             "below."
         )
-    if (
-        entry["executed"] > 0
-        and _as_int(performance.get("total_llm_calls")) == 0
-        and _as_int(performance.get("successful_llm_calls")) == 0
-    ):
-        st.caption(
-            "This report was produced before provider-level LLM tracing, so its "
-            "LLM-call and token counts are unavailable."
-        )
 
-    # -- Scope and execution counts ----------------------------------------
-    st.subheader("Scope and execution counts")
+    # -- Summary counts -----------------------------------------------------
+    st.subheader("Summary")
     _metric_grid(
         [
-            ("Dataset cases", _format_field(scope.get("dataset_total_cases"), "int"), None),
-            ("Selected cases", _format_field(scope.get("selected_test_cases"), "int"), None),
+            (
+                "Dataset cases",
+                _format_field(scope.get("dataset_total_cases"), "int"),
+                None,
+            ),
+            (
+                "Selected cases",
+                _format_field(scope.get("selected_test_cases"), "int"),
+                None,
+            ),
             (
                 "Workflow executions",
                 _format_field(counts.get("workflow_executed"), "int"),
@@ -517,52 +370,36 @@ def render_evaluation_tab(reports_dir: str | Path | None = None) -> None:
             (
                 "Validation rejections",
                 _format_field(counts.get("rejected_as_expected"), "int"),
-                "Invalid/empty cases rejected before any API call",
+                f"of {_format_field(counts.get('expected_rejections_total'), 'int')} "
+                "expected · rejected before any API call",
             ),
         ]
     )
 
-    st.markdown("##### Scope")
-    selected_ids = scope.get("selected_case_ids")
-    _render_key_value_table(
-        [
-            ("Dataset test cases", _format_field(scope.get("dataset_total_cases"), "int")),
-            ("Selected test cases", _format_field(scope.get("selected_test_cases"), "int")),
-            ("Executed test cases", _format_field(scope.get("executed_test_cases"), "int")),
-            (
-                "Valid cases planned but not executed",
-                _format_field(scope.get("planned_not_executed_cases"), "int"),
-            ),
-            ("Not selected in this run", _format_field(scope.get("not_selected_cases"), "int")),
-            ("Selected case IDs", _fmt_value(selected_ids)),
-        ]
-    )
-
-    st.markdown("##### Execution counts")
-    _render_key_value_table(_field_rows(counts, COUNT_FIELDS))
-
-    # -- Headline metrics ---------------------------------------------------
-    st.subheader("Headline metrics")
-    clarifier_passed, clarifier_checked = _clarifier_counts(cases)
+    # -- Basic metrics ------------------------------------------------------
+    st.subheader("Basic metrics")
+    completed = _format_field(task_counts.get("completed_tasks"), "int")
+    evaluated_tasks = _format_field(task_counts.get("evaluated_tasks"), "int")
+    correct = _format_field(task_counts.get("correct_task_outputs"), "int")
+    evaluated_outputs = _format_field(task_counts.get("evaluated_task_outputs"), "int")
+    correct_tools = _format_field(tool_counts.get("correct_selections"), "int")
+    evaluated_tools = _format_field(tool_counts.get("evaluated_selections"), "int")
     _metric_grid(
         [
             (
                 "Task completion rate",
                 _fmt_pct(metrics.get("task_completion_rate")),
-                f"{_format_field(task_counts.get('completed_tasks'), 'int')} / "
-                f"{_format_field(task_counts.get('evaluated_tasks'), 'int')} agent tasks completed",
+                f"{completed} / {evaluated_tasks} agent tasks completed",
             ),
             (
                 "Answer / task accuracy",
                 _fmt_pct(metrics.get("answer_accuracy")),
-                f"{_format_field(task_counts.get('correct_task_outputs'), 'int')} / "
-                f"{_format_field(task_counts.get('evaluated_task_outputs'), 'int')} agent outputs correct",
+                f"{correct} / {evaluated_outputs} evaluated outputs correct",
             ),
             (
                 "Tool usage accuracy",
                 _fmt_pct(metrics.get("tool_usage_accuracy")),
-                f"{_format_field(tool_counts.get('correct_selections'), 'int')} / "
-                f"{_format_field(tool_counts.get('evaluated_selections'), 'int')} tool selections correct",
+                f"{correct_tools} / {evaluated_tools} tool selections correct",
             ),
             (
                 "Failure rate",
@@ -571,69 +408,17 @@ def render_evaluation_tab(reports_dir: str | Path | None = None) -> None:
                 f"{_format_field(counts.get('workflow_executed'), 'int')} workflow executions failed",
             ),
             (
-                "Clarifier check pass rate",
-                _fmt_pct(metrics.get("clarifier_pass_rate")),
-                f"{clarifier_passed} / {clarifier_checked} cases checked for expected question behavior",
-            ),
-            (
                 "Validation rejection accuracy",
                 _fmt_pct(metrics.get("validation_rejection_accuracy")),
                 f"{_format_field(counts.get('rejected_as_expected'), 'int')} / "
-                f"{_format_field(counts.get('expected_rejections_total'), 'int')} invalid/empty cases rejected as expected",
-            ),
-            (
-                "Tool output utilization",
-                _fmt_pct(metrics.get("tool_output_utilization_rate")),
-                f"{_format_field(tool_counts.get('utilized_calls'), 'int')} / "
-                f"{_format_field(tool_counts.get('utilization_checked_calls'), 'int')} tool outputs utilized",
+                f"{_format_field(counts.get('expected_rejections_total'), 'int')} "
+                "invalid/empty cases rejected as expected",
             ),
         ]
     )
 
-    # -- Output quality -----------------------------------------------------
-    st.subheader("Output quality (deterministic heuristics)")
-    _metric_grid(
-        [
-            ("Relevance", f"{_fmt_num(quality.get('relevance'))} / 100", None),
-            ("Completeness", f"{_fmt_num(quality.get('completeness'))} / 100", None),
-            ("Correctness", f"{_fmt_num(quality.get('correctness'))} / 100", None),
-            ("Clarity", f"{_fmt_num(quality.get('clarity'))} / 100", None),
-            ("Overall quality", f"{_fmt_num(quality.get('overall_quality'))} / 100", None),
-            (
-                "Unsupported-claim rate",
-                _fmt_pct(quality.get("hallucination_rate")),
-                f"{_format_field(quality.get('hallucinating_outputs'), 'int')} / "
-                f"{_format_field(quality.get('hallucination_checked_outputs'), 'int')} checked outputs flagged",
-            ),
-        ],
-        per_row=3,
-    )
-    st.markdown("##### All output quality fields")
-    _render_key_value_table(_field_rows(quality, QUALITY_FIELDS))
-
-    # -- Task evaluation counts --------------------------------------------
-    st.subheader("Task evaluation")
-    _render_key_value_table(_field_rows(task_counts, TASK_FIELDS))
-
-    # -- Individual agents --------------------------------------------------
-    st.subheader("Individual agent performance")
-    if agents:
-        st.dataframe(
-            [_agent_compact_row(role, info) for role, info in agents.items()],
-            hide_index=True,
-            width="stretch",
-        )
-        for role, info in agents.items():
-            with st.expander(f"{role} — all metrics"):
-                if isinstance(info, dict):
-                    _render_key_value_table(_field_rows(info, AGENT_FIELDS))
-                else:
-                    st.caption("No metrics recorded.")
-    else:
-        st.caption("No agent metrics recorded in this report.")
-
-    # -- Execution performance ---------------------------------------------
-    st.subheader("Execution performance")
+    # -- Performance --------------------------------------------------------
+    st.subheader("Performance")
     _metric_grid(
         [
             (
@@ -660,63 +445,15 @@ def render_evaluation_tab(reports_dir: str | Path | None = None) -> None:
             ),
         ]
     )
-    _render_key_value_table(
-        _field_rows(
-            performance,
-            PERFORMANCE_FIELDS,
-            skip_extras=("task_time_totals_seconds", "task_time_averages_seconds"),
+    if (
+        entry["executed"] > 0
+        and _as_int(performance.get("total_llm_calls")) == 0
+        and _as_int(performance.get("successful_llm_calls")) == 0
+    ):
+        st.caption(
+            "This report was produced before provider-level LLM tracing, so its "
+            "LLM-call and token counts are unavailable."
         )
-    )
-
-    totals = performance.get("task_time_totals_seconds")
-    averages = performance.get("task_time_averages_seconds")
-    totals = totals if isinstance(totals, dict) else {}
-    averages = averages if isinstance(averages, dict) else {}
-    task_roles = list(dict.fromkeys([*totals, *averages]))
-    if task_roles:
-        st.markdown("##### Task execution time by agent")
-        st.dataframe(
-            [
-                {
-                    "Agent": role,
-                    "Total task time": _fmt_seconds(totals.get(role)),
-                    "Average task time": _fmt_seconds(averages.get(role)),
-                }
-                for role in task_roles
-            ],
-            hide_index=True,
-            width="stretch",
-        )
-
-    # -- Tool usage ---------------------------------------------------------
-    st.subheader("Tool usage")
-    _metric_grid(
-        [
-            (
-                "Tool usage accuracy",
-                _fmt_pct(tool_counts.get("tool_usage_accuracy")),
-                "Evaluated tool selections",
-            ),
-            (
-                "Expected tool coverage",
-                _fmt_pct(tool_counts.get("expected_tool_coverage")),
-                f"{_format_field(tool_counts.get('expected_tools_found'), 'int')} / "
-                f"{_format_field(tool_counts.get('expected_tools_total'), 'int')} expected tools called",
-            ),
-            (
-                "Tool output utilization",
-                _fmt_pct(tool_counts.get("tool_output_utilization_rate")),
-                "Keyword-overlap heuristic",
-            ),
-            (
-                "Total tool calls",
-                _format_field(tool_counts.get("total_calls"), "int"),
-                f"{_format_field(tool_counts.get('failed_calls'), 'int')} failed",
-            ),
-        ]
-    )
-    st.markdown("##### All tool usage fields")
-    _render_key_value_table(_field_rows(tool_counts, TOOL_FIELDS))
 
     # -- Failed cases -------------------------------------------------------
     st.subheader("Failed or partially incorrect cases")
@@ -738,22 +475,12 @@ def render_evaluation_tab(reports_dir: str | Path | None = None) -> None:
     else:
         st.success("No failed or partially incorrect cases in this report.")
 
-    # -- Recommendations ----------------------------------------------------
-    st.subheader("Recommendations for improvement")
-    if recommendations:
-        for recommendation in recommendations:
-            st.markdown(f"- {recommendation}")
-    else:
-        st.caption("No recommendations recorded in this report.")
-
     # -- Per-case table -----------------------------------------------------
     with st.expander(f"All case results ({len(cases)})"):
         rows = []
         for case in cases:
             if not isinstance(case, dict):
                 continue
-            failed_checks = case.get("failed_checks")
-            validation_errors = case.get("validation_errors")
             rows.append(
                 {
                     "Case ID": case.get("case_id", ""),
@@ -764,8 +491,8 @@ def render_evaluation_tab(reports_dir: str | Path | None = None) -> None:
                     "Workflow executed": _fmt_value(bool(case.get("workflow_executed"))),
                     "Dry run": _fmt_value(bool(case.get("dry_run"))),
                     "Execution time (s)": _fmt_value(case.get("execution_time_seconds")),
-                    "Validation errors": _fmt_value(validation_errors),
-                    "Failed checks": _fmt_value(failed_checks),
+                    "Validation errors": _fmt_value(case.get("validation_errors")),
+                    "Failed checks": _fmt_value(case.get("failed_checks")),
                     "Error": _fmt_value(case.get("error")),
                 }
             )
@@ -797,6 +524,6 @@ def render_evaluation_tab(reports_dir: str | Path | None = None) -> None:
                 width="stretch",
             )
     st.caption(
-        "Metrics are deterministic Python heuristics (no LLM judge). See "
-        "`EVALUATION_GUIDE.md` for definitions and methodology."
+        "Basic deterministic Python metrics (no LLM judge). See "
+        "`EVALUATION_GUIDE.md` for definitions."
     )

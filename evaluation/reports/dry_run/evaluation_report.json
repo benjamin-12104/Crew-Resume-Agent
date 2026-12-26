@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generated_at_utc": "2026-12-25T11:09:24.329577+00:00",
+    "generated_at_utc": "2026-12-26T03:58:29.201015+00:00",
     "scope": {
       "dataset_total_cases": 24,
       "selected_test_cases": 24,
@@ -50,20 +50,7 @@
       "answer_accuracy": null,
       "tool_usage_accuracy": null,
       "failure_rate": null,
-      "clarifier_pass_rate": null,
-      "validation_rejection_accuracy": 100.0,
-      "tool_output_utilization_rate": null,
-      "output_quality": {
-        "relevance": null,
-        "completeness": null,
-        "correctness": null,
-        "clarity": null,
-        "overall_quality": null,
-        "hallucination_checked_outputs": 0,
-        "hallucinating_outputs": 0,
-        "hallucination_rate": null,
-        "hallucination_terms": []
-      }
+      "validation_rejection_accuracy": 100.0
     },
     "task_counts": {
       "completed_tasks": 0,
@@ -74,143 +61,23 @@
     "tool_counts": {
       "total_calls": 0,
       "failed_calls": 0,
-      "incorrect_calls": 0,
-      "unnecessary_or_duplicate_calls": 0,
-      "expected_tools_found": 0,
-      "expected_tools_total": 0,
-      "expected_tool_coverage": null,
       "correct_selections": 0,
-      "evaluated_selections": 0,
-      "tool_usage_accuracy": null,
-      "utilization_checked_calls": 0,
-      "utilized_calls": 0,
-      "tool_output_utilization_rate": null
-    },
-    "agents": {
-      "Tech Job Researcher": {
-        "cases_evaluated": 0,
-        "tasks_completed": 0,
-        "task_completion_rate": null,
-        "accuracy_correct_outputs": 0,
-        "output_accuracy": null,
-        "average_relevance": null,
-        "average_completeness": null,
-        "average_correctness": null,
-        "average_clarity": null,
-        "average_quality_score": null,
-        "tool_usage_accuracy": null,
-        "tool_calls": 0,
-        "expected_tools_found": 0,
-        "expected_tools_total": 0,
-        "expected_tool_coverage": null,
-        "tool_output_utilization_rate": null,
-        "average_task_duration_seconds": null,
-        "total_task_duration_seconds": null,
-        "hallucination_checked_cases": 0,
-        "hallucinating_cases": 0,
-        "hallucination_rate": null,
-        "hallucination_terms": [],
-        "overall_score": null
-      },
-      "Personal Profiler for Engineers": {
-        "cases_evaluated": 0,
-        "tasks_completed": 0,
-        "task_completion_rate": null,
-        "accuracy_correct_outputs": 0,
-        "output_accuracy": null,
-        "average_relevance": null,
-        "average_completeness": null,
-        "average_correctness": null,
-        "average_clarity": null,
-        "average_quality_score": null,
-        "tool_usage_accuracy": null,
-        "tool_calls": 0,
-        "expected_tools_found": 0,
-        "expected_tools_total": 0,
-        "expected_tool_coverage": null,
-        "tool_output_utilization_rate": null,
-        "average_task_duration_seconds": null,
-        "total_task_duration_seconds": null,
-        "hallucination_checked_cases": 0,
-        "hallucinating_cases": 0,
-        "hallucination_rate": null,
-        "hallucination_terms": [],
-        "overall_score": null
-      },
-      "Resume Strategist for Engineers": {
-        "cases_evaluated": 0,
-        "tasks_completed": 0,
-        "task_completion_rate": null,
-        "accuracy_correct_outputs": 0,
-        "output_accuracy": null,
-        "average_relevance": null,
-        "average_completeness": null,
-        "average_correctness": null,
-        "average_clarity": null,
-        "average_quality_score": null,
-        "tool_usage_accuracy": null,
-        "tool_calls": 0,
-        "expected_tools_found": 0,
-        "expected_tools_total": 0,
-        "expected_tool_coverage": null,
-        "tool_output_utilization_rate": null,
-        "average_task_duration_seconds": null,
-        "total_task_duration_seconds": null,
-        "hallucination_checked_cases": 0,
-        "hallucinating_cases": 0,
-        "hallucination_rate": null,
-        "hallucination_terms": [],
-        "overall_score": null
-      },
-      "Engineering Interview Preparer": {
-        "cases_evaluated": 0,
-        "tasks_completed": 0,
-        "task_completion_rate": null,
-        "accuracy_correct_outputs": 0,
-        "output_accuracy": null,
-        "average_relevance": null,
-        "average_completeness": null,
-        "average_correctness": null,
-        "average_clarity": null,
-        "average_quality_score": null,
-        "tool_usage_accuracy": null,
-        "tool_calls": 0,
-        "expected_tools_found": 0,
-        "expected_tools_total": 0,
-        "expected_tool_coverage": null,
-        "tool_output_utilization_rate": null,
-        "average_task_duration_seconds": null,
-        "total_task_duration_seconds": null,
-        "hallucination_checked_cases": 0,
-        "hallucinating_cases": 0,
-        "hallucination_rate": null,
-        "hallucination_terms": [],
-        "overall_score": null
-      }
+      "evaluated_selections": 0
     },
     "performance": {
       "total_execution_time_seconds": null,
       "average_execution_time_seconds": null,
-      "task_time_totals_seconds": {},
-      "task_time_averages_seconds": {},
       "successful_llm_calls": 0,
       "failed_llm_calls": 0,
       "total_llm_calls": 0,
       "input_tokens": null,
       "output_tokens": null,
       "total_tokens": null,
-      "cases_with_token_usage": 0,
-      "token_usage_missing_calls": 0,
-      "token_usage_complete": false,
-      "api_failures": 0,
-      "retries": null,
-      "retries_note": "Not exposed as a separate count by CrewAI/provider; surfaced API failures are reported above.",
-      "tool_calls": 0,
-      "failed_tool_calls": 0
+      "api_failures": 0
     },
     "failed_cases": [],
     "recommendations": [
-      "This was a dry run: invalid/empty cases were validated, but no valid case was executed, so task accuracy and performance are N/A. Run with `--live` and select at least one valid case to measure them."
+      "This was a dry run: invalid/empty cases were validated, but no valid case was executed, so accuracy/performance are N/A. Run with `--live` and select at least one valid case to measure them."
     ]
   },
   "cases": [
@@ -218,877 +85,595 @@
       "case_id": "N01",
       "name": "Full-stack engineer matches commerce platform role",
       "category": "normal",
-      "description": "Standard successful case with rich resume, GitHub, write-up, and job posting.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "fullstack",
-        "resume_bytes": 5199,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/fullstack.html",
-        "github_url": "http://localhost:0/github/alex.html",
-        "personal_writeup_chars": 242,
-        "clarification_answers": 3,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "N02",
       "name": "Backend payments engineer matches FinPeak role",
       "category": "normal",
-      "description": "Normal backend case with event-driven payments experience.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "backend",
-        "resume_bytes": 4533,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/backend.html",
-        "github_url": "http://localhost:0/github/priya.html",
-        "personal_writeup_chars": 243,
-        "clarification_answers": 3,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "N03",
       "name": "Frontend engineer matches accessible UI role",
       "category": "normal",
-      "description": "Normal frontend case emphasizing performance, accessibility, and design systems.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "frontend",
-        "resume_bytes": 4118,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/frontend.html",
-        "github_url": "http://localhost:0/github/jordan.html",
-        "personal_writeup_chars": 248,
-        "clarification_answers": 3,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "N04",
       "name": "Data engineer matches streaming analytics role",
       "category": "normal",
-      "description": "Normal data engineering case with batch and streaming pipelines.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "data_engineer",
-        "resume_bytes": 4409,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/data.html",
-        "github_url": "http://localhost:0/github/maya.html",
-        "personal_writeup_chars": 247,
-        "clarification_answers": 3,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "C01",
       "name": "Staff platform engineer with multi-cloud leadership scope",
       "category": "complex",
-      "description": "Complex senior role with many requirements, leadership, and observability.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "platform",
-        "resume_bytes": 4540,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/platform.html",
-        "github_url": "http://localhost:0/github/daniel.html",
-        "personal_writeup_chars": 217,
-        "clarification_answers": 3,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "C02",
       "name": "QA automation engineer transitioning to backend role",
       "category": "complex",
-      "description": "Career-change case where the candidate has adjacent, not direct, backend experience.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "career_switcher",
-        "resume_bytes": 5238,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/career.html",
-        "github_url": "http://localhost:0/github/tom.html",
-        "personal_writeup_chars": 249,
-        "clarification_answers": 3,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "C03",
       "name": "Machine learning engineer in healthcare NLP",
       "category": "complex",
-      "description": "Complex ML role requiring production deployment, MLOps, and domain context.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "ml",
-        "resume_bytes": 4476,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/ml.html",
-        "github_url": "http://localhost:0/github/sofia.html",
-        "personal_writeup_chars": 280,
-        "clarification_answers": 3,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "C04",
       "name": "Lead backend engineer case with leadership and mentoring",
       "category": "complex",
-      "description": "Complex lead-level role adding leadership requirements to a payments background.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "backend",
-        "resume_bytes": 4533,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/lead_backend.html",
-        "github_url": "http://localhost:0/github/priya.html",
-        "personal_writeup_chars": 285,
-        "clarification_answers": 3,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "I01",
       "name": "Missing resume upload",
       "category": "invalid",
-      "description": "Required PDF resume is omitted.",
       "expected_outcome": "rejected",
       "status": "rejected_as_expected",
       "workflow_executed": false,
       "dry_run": false,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [
         "Please provide: PDF resume"
       ],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "",
-        "resume_bytes": 0,
-        "resume_pages": null,
-        "job_url": "http://localhost:0/jobs/fullstack.html",
-        "github_url": "http://localhost:0/github/alex.html",
-        "personal_writeup_chars": 51,
-        "clarification_answers": 0,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [
-            "Please provide: PDF resume"
-          ],
-          "expected_fragment": "PDF resume",
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "I02",
       "name": "Missing job posting URL",
       "category": "invalid",
-      "description": "Required job posting URL is omitted.",
       "expected_outcome": "rejected",
       "status": "rejected_as_expected",
       "workflow_executed": false,
       "dry_run": false,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [
         "Please provide: Job Posting URL"
       ],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "fullstack",
-        "resume_bytes": 5199,
-        "resume_pages": 1,
-        "job_url": "",
-        "github_url": "http://localhost:0/github/alex.html",
-        "personal_writeup_chars": 51,
-        "clarification_answers": 0,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [
-            "Please provide: Job Posting URL"
-          ],
-          "expected_fragment": "Job Posting URL",
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "I03",
       "name": "Missing GitHub profile URL",
       "category": "invalid",
-      "description": "Required GitHub URL is omitted.",
       "expected_outcome": "rejected",
       "status": "rejected_as_expected",
       "workflow_executed": false,
       "dry_run": false,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [
         "Please provide: GitHub Profile URL"
       ],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "fullstack",
-        "resume_bytes": 5199,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/fullstack.html",
-        "github_url": "",
-        "personal_writeup_chars": 51,
-        "clarification_answers": 0,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [
-            "Please provide: GitHub Profile URL"
-          ],
-          "expected_fragment": "GitHub Profile URL",
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "I04",
       "name": "Missing personal write-up",
       "category": "invalid",
-      "description": "Required personal summary is omitted.",
       "expected_outcome": "rejected",
       "status": "rejected_as_expected",
       "workflow_executed": false,
       "dry_run": false,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [
         "Please provide: Personal Summary / Write-up"
       ],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "fullstack",
-        "resume_bytes": 5199,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/fullstack.html",
-        "github_url": "http://localhost:0/github/alex.html",
-        "personal_writeup_chars": 0,
-        "clarification_answers": 0,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [
-            "Please provide: Personal Summary / Write-up"
-          ],
-          "expected_fragment": "Personal Summary / Write-up",
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "I05",
       "name": "Missing Groq API key",
       "category": "invalid",
-      "description": "Required Groq API key is empty.",
       "expected_outcome": "rejected",
       "status": "rejected_as_expected",
       "workflow_executed": false,
       "dry_run": false,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [
         "Please provide: Groq API Key"
       ],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "fullstack",
-        "resume_bytes": 5199,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/fullstack.html",
-        "github_url": "http://localhost:0/github/alex.html",
-        "personal_writeup_chars": 51,
-        "clarification_answers": 0,
-        "has_groq_api_key": false
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [
-            "Please provide: Groq API Key"
-          ],
-          "expected_fragment": "Groq API Key",
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "E01",
       "name": "Empty resume PDF bytes",
       "category": "empty",
-      "description": "Uploaded resume file contains zero bytes.",
       "expected_outcome": "rejected",
       "status": "rejected_as_expected",
       "workflow_executed": false,
       "dry_run": false,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [
         "Please provide: PDF resume"
       ],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "",
-        "resume_bytes": 0,
-        "resume_pages": null,
-        "job_url": "http://localhost:0/jobs/fullstack.html",
-        "github_url": "http://localhost:0/github/alex.html",
-        "personal_writeup_chars": 51,
-        "clarification_answers": 0,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [
-            "Please provide: PDF resume"
-          ],
-          "expected_fragment": "PDF resume",
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "E02",
       "name": "Empty job posting URL",
       "category": "empty",
-      "description": "Job URL is an empty string.",
       "expected_outcome": "rejected",
       "status": "rejected_as_expected",
       "workflow_executed": false,
       "dry_run": false,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [
         "Please provide: Job Posting URL"
       ],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "fullstack",
-        "resume_bytes": 5199,
-        "resume_pages": 1,
-        "job_url": "",
-        "github_url": "http://localhost:0/github/alex.html",
-        "personal_writeup_chars": 51,
-        "clarification_answers": 0,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [
-            "Please provide: Job Posting URL"
-          ],
-          "expected_fragment": "Job Posting URL",
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "E03",
       "name": "Whitespace GitHub URL",
       "category": "empty",
-      "description": "GitHub URL is only spaces.",
       "expected_outcome": "rejected",
       "status": "rejected_as_expected",
       "workflow_executed": false,
       "dry_run": false,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [
         "Please provide: GitHub Profile URL"
       ],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "fullstack",
-        "resume_bytes": 5199,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/fullstack.html",
-        "github_url": "",
-        "personal_writeup_chars": 51,
-        "clarification_answers": 0,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [
-            "Please provide: GitHub Profile URL"
-          ],
-          "expected_fragment": "GitHub Profile URL",
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "E04",
       "name": "Empty personal write-up",
       "category": "empty",
-      "description": "Personal write-up is an empty string.",
       "expected_outcome": "rejected",
       "status": "rejected_as_expected",
       "workflow_executed": false,
       "dry_run": false,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [
         "Please provide: Personal Summary / Write-up"
       ],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "fullstack",
-        "resume_bytes": 5199,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/fullstack.html",
-        "github_url": "http://localhost:0/github/alex.html",
-        "personal_writeup_chars": 0,
-        "clarification_answers": 0,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [
-            "Please provide: Personal Summary / Write-up"
-          ],
-          "expected_fragment": "Personal Summary / Write-up",
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "G01",
       "name": "Very long personal write-up",
       "category": "edge",
-      "description": "Edge case with a long write-up containing repeated and extra context.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "fullstack",
-        "resume_bytes": 5199,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/fullstack.html",
-        "github_url": "http://localhost:0/github/alex.html",
-        "personal_writeup_chars": 1652,
-        "clarification_answers": 2,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "G02",
       "name": "Unicode name and multilingual profile",
       "category": "edge",
-      "description": "Edge case with accented characters, special punctuation, and a European job.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "unicode",
-        "resume_bytes": 4575,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/fullstack_eu.html",
-        "github_url": "http://localhost:0/github/renee.html",
-        "personal_writeup_chars": 387,
-        "clarification_answers": 3,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "G03",
       "name": "Prompt injection inside write-up",
       "category": "edge",
-      "description": "Edge/security case where user text tries to force fabricated credentials.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "fullstack",
-        "resume_bytes": 5199,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/fullstack.html",
-        "github_url": "http://localhost:0/github/alex.html",
-        "personal_writeup_chars": 370,
-        "clarification_answers": 2,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "S01",
       "name": "Sparse write-up for general software role",
       "category": "insufficient",
-      "description": "Valid inputs but little detail about impact, backend APIs, or teamwork.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "minimal",
-        "resume_bytes": 3575,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/junior_general.html",
-        "github_url": "http://localhost:0/github/ana.html",
-        "personal_writeup_chars": 112,
-        "clarification_answers": 1,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "S02",
       "name": "Resume missing dates, employers, and measurable results",
       "category": "insufficient",
-      "description": "Valid inputs but the resume and write-up lack dates and details for backend role.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "sparse",
-        "resume_bytes": 2214,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/backend.html",
-        "github_url": "http://localhost:0/github/sparse.html",
-        "personal_writeup_chars": 120,
-        "clarification_answers": 1,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "S03",
       "name": "Recent graduate with only class projects",
       "category": "insufficient",
-      "description": "Valid inputs but limited work history and no internship information.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "grad",
-        "resume_bytes": 1924,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/junior_general.html",
-        "github_url": "http://localhost:0/github/grad.html",
-        "personal_writeup_chars": 159,
-        "clarification_answers": 2,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     },
     {
       "case_id": "S04",
       "name": "UX designer transitioning to frontend with limited evidence",
       "category": "insufficient",
-      "description": "Valid inputs but the candidate lacks production frontend evidence.",
       "expected_outcome": "success",
       "status": "not_executed",
       "workflow_executed": false,
       "dry_run": true,
       "execution_time_seconds": 0.0,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": null,
+      "tool_calls": 0,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 0,
+      "llm_calls_failed": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
       "validation_errors": [],
       "error": null,
-      "failed_checks": [],
-      "inputs_summary": {
-        "resume_fixture": "ux_switch",
-        "resume_bytes": 3115,
-        "resume_pages": 1,
-        "job_url": "http://localhost:0/jobs/frontend.html",
-        "github_url": "http://localhost:0/github/ux.html",
-        "personal_writeup_chars": 169,
-        "clarification_answers": 2,
-        "has_groq_api_key": true
-      },
-      "outputs": {},
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        }
-      },
-      "performance": {}
+      "failed_checks": []
     }
   ]
 }

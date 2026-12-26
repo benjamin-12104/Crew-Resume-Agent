@@ -23,16 +23,25 @@ load_dotenv(".env")
 
 GROQ_API_BASE_URL = "https://api.groq.com/openai/v1"
 
-# CrewAI uses the first part before "/" as the provider name ("openai") and
-# sends the rest ("openai/gpt-oss-120b") as the model ID that Groq expects.
-GROQ_LLM_MODEL = "openai/openai/gpt-oss-120b"
+# CrewAI does not have a native Groq provider, so a "groq/..." model name
+# routes through CrewAI's LiteLLM fallback. LiteLLM sends the part after
+# "groq/" ("openai/gpt-oss-120b") to Groq's OpenAI-compatible endpoint.
+GROQ_LLM_MODEL = "groq/openai/gpt-oss-120b"
 
 # Enough room for a complete answer including the model's reasoning tokens.
 GROQ_MAX_TOKENS = 1536
 
-# Groq's free tier allows 10 requests/minute and 8K tokens/minute. Pacing each
-# crew at 2 requests/minute keeps us comfortably below those limits.
-CREW_MAX_RPM = 1
+# Groq's free tier allows 10 requests/minute, 100 requests/day, and 8K
+# tokens/minute. Pacing every request at 2 requests/minute keeps us comfortably
+# below the per-minute limits. The daily 100-request cap is independent of RPM:
+# one full workflow uses roughly 7-9 requests, so a handful of full runs can
+# exhaust the daily quota. See rate_limit.py for global pacing and 429 handling.
+CREW_MAX_RPM = 2
+
+# Rate-limit recovery: retry a short per-minute 429 once after the server's
+# suggested wait, but never retry daily RPD/TPD quota errors or long waits.
+GROQ_RATE_LIMIT_MAX_RETRIES = 1
+GROQ_MAX_RETRY_WAIT_SECONDS = 65
 
 # Maximum number of follow-up questions the AI can ask the user.
 MAX_CLARIFICATION_QUESTIONS = 3

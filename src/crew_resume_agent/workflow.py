@@ -13,6 +13,7 @@ import tempfile
 from typing import Any
 
 from .crew import run_analysis_crew, run_generation_crew
+from .progress import WorkProgress, track_work_progress
 
 
 def _write_temp_resume(resume_bytes: bytes) -> str:
@@ -34,24 +35,32 @@ def _remove_file(path: str | None) -> None:
         os.remove(path)
 
 
-def analyze_worker(run_inputs: dict[str, Any], result_queue: "queue.Queue") -> None:
+def analyze_worker(
+    run_inputs: dict[str, Any],
+    result_queue: "queue.Queue",
+    progress: WorkProgress | None = None,
+) -> None:
     """Background target for phase 1 (analysis + follow-up questions).
 
     Puts ``("finished", analysis_dict)`` or ``("failed", error_message)`` on
-    the queue.
+    the queue. When ``progress`` is given, live agent/tool updates are
+    published to it for the UI while the phase runs.
     """
     resume_temp_path = None
+    progress = progress or WorkProgress("Analyzing job posting and profile")
     try:
         resume_temp_path = _write_temp_resume(run_inputs["resume_bytes"])
-        analysis = run_analysis_crew(
-            job_posting_url=run_inputs["job_url"],
-            github_url=run_inputs["github_url"],
-            personal_writeup=run_inputs["personal_writeup"],
-            resume_file_path=resume_temp_path,
-            groq_api_key=run_inputs["groq_api_key"],
-        )
+        with track_work_progress(progress):
+            analysis = run_analysis_crew(
+                job_posting_url=run_inputs["job_url"],
+                github_url=run_inputs["github_url"],
+                personal_writeup=run_inputs["personal_writeup"],
+                resume_file_path=resume_temp_path,
+                groq_api_key=run_inputs["groq_api_key"],
+            )
         result_queue.put(("finished", analysis))
     except Exception as exc:  # noqa: BLE001 - report any failure to the UI
+        progress.set_error(f"{type(exc).__name__}: {exc}")
         result_queue.put(("failed", f"{type(exc).__name__}: {exc}"))
     finally:
         _remove_file(resume_temp_path)
@@ -62,22 +71,29 @@ def generate_worker(
     analysis: dict[str, Any],
     clarifications: list[dict[str, str]],
     result_queue: "queue.Queue",
+    progress: WorkProgress | None = None,
 ) -> None:
     """Background target for phase 2 (tailored resume + interview prep).
 
     Puts ``("finished", {"tailored": ..., "interview": ...})`` or
-    ``("failed", error_message)`` on the queue.
+    ``("failed", error_message)`` on the queue. When ``progress`` is given,
+    live agent/tool updates are published to it for the UI while the phase
+    runs.
     """
     resume_temp_path = None
+    progress = progress or WorkProgress(
+        "Creating tailored resume and interview materials"
+    )
     try:
         resume_temp_path = _write_temp_resume(run_inputs["resume_bytes"])
-        tailored_resume, interview_materials = run_generation_crew(
-            research_output=analysis.get("research", ""),
-            profile_output=analysis.get("profile", ""),
-            clarifications=clarifications,
-            resume_file_path=resume_temp_path,
-            groq_api_key=run_inputs["groq_api_key"],
-        )
+        with track_work_progress(progress):
+            tailored_resume, interview_materials = run_generation_crew(
+                research_output=analysis.get("research", ""),
+                profile_output=analysis.get("profile", ""),
+                clarifications=clarifications,
+                resume_file_path=resume_temp_path,
+                groq_api_key=run_inputs["groq_api_key"],
+            )
         result_queue.put(
             (
                 "finished",
@@ -88,6 +104,7 @@ def generate_worker(
             )
         )
     except Exception as exc:  # noqa: BLE001 - report any failure to the UI
+        progress.set_error(f"{type(exc).__name__}: {exc}")
         result_queue.put(("failed", f"{type(exc).__name__}: {exc}"))
     finally:
         _remove_file(resume_temp_path)

@@ -9,7 +9,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "streamlit>=1.40.0",
-    "crewai>=0.130.0",
+    "crewai[litellm]>=0.130.0",
     "crewai-tools>=0.40.0",
     "python-dotenv>=1.0.0",
     "chromadb>=1.5.0",

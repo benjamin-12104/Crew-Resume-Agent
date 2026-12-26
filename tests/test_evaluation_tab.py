@@ -1,4 +1,4 @@
-"""Tests for the Evaluation tab and its report discovery helpers."""
+"""Tests for the basic read-only Evaluation tab and report discovery helpers."""
 
 from __future__ import annotations
 
@@ -9,12 +9,6 @@ from typing import Any
 from streamlit.testing.v1 import AppTest
 
 from crew_resume_agent.evaluation_tab import (
-    AGENT_FIELDS,
-    COUNT_FIELDS,
-    PERFORMANCE_FIELDS,
-    QUALITY_FIELDS,
-    TASK_FIELDS,
-    TOOL_FIELDS,
     default_report_name,
     discover_reports,
     report_option_label,
@@ -46,7 +40,6 @@ def _sample_report(
             "validation_errors": [],
             "failed_checks": [],
             "error": None if dry_run or successful else "RateLimitError: 429",
-            "checks": {"clarifier": {"passed": True, "reason": ""}},
         }
     ]
     return {
@@ -75,21 +68,10 @@ def _sample_report(
                 "task_completion_rate": 100.0 if successful else None,
                 "answer_accuracy": 100.0 if successful else None,
                 "tool_usage_accuracy": 75.0 if successful else None,
-                "failure_rate": 0.0 if successful else (100.0 if failed else None),
-                "clarifier_pass_rate": 100.0 if successful else None,
+                "failure_rate": 0.0
+                if successful
+                else (100.0 if failed else None),
                 "validation_rejection_accuracy": None,
-                "tool_output_utilization_rate": 100.0 if successful else None,
-                "output_quality": {
-                    "relevance": 90.94 if successful else None,
-                    "completeness": 91.82 if successful else None,
-                    "correctness": 90.94 if successful else None,
-                    "clarity": 96.67 if successful else None,
-                    "overall_quality": 92.59 if successful else None,
-                    "hallucination_checked_outputs": 4 if successful else 0,
-                    "hallucinating_outputs": 0,
-                    "hallucination_rate": 0.0 if successful else None,
-                    "hallucination_terms": [],
-                },
             },
             "task_counts": {
                 "completed_tasks": 4 if successful else 0,
@@ -98,70 +80,21 @@ def _sample_report(
                 "evaluated_task_outputs": 4 if successful else 0,
             },
             "tool_counts": {
-                "total_calls": 3,
+                "total_calls": 3 if successful else 0,
                 "failed_calls": 0,
-                "incorrect_calls": 0,
-                "unnecessary_or_duplicate_calls": 0,
-                "expected_tools_found": 2,
-                "expected_tools_total": 3,
-                "expected_tool_coverage": 66.67,
-                "correct_selections": 3,
-                "evaluated_selections": 4,
-                "tool_usage_accuracy": 75.0,
-                "utilization_checked_calls": 2,
-                "utilized_calls": 2,
-                "tool_output_utilization_rate": 100.0,
-            },
-            "agents": {
-                "Tech Job Researcher": {
-                    "cases_evaluated": 1,
-                    "tasks_completed": 1,
-                    "task_completion_rate": 100.0,
-                    "accuracy_correct_outputs": 1,
-                    "output_accuracy": 100.0,
-                    "average_relevance": 90.0,
-                    "average_completeness": 91.0,
-                    "average_correctness": 92.0,
-                    "average_clarity": 93.0,
-                    "average_quality_score": 91.5,
-                    "tool_usage_accuracy": 75.0,
-                    "tool_calls": 3,
-                    "expected_tools_found": 2,
-                    "expected_tools_total": 3,
-                    "expected_tool_coverage": 66.67,
-                    "tool_output_utilization_rate": 100.0,
-                    "average_task_duration_seconds": 12.5,
-                    "total_task_duration_seconds": 12.5,
-                    "hallucination_checked_cases": 1,
-                    "hallucinating_cases": 0,
-                    "hallucination_rate": 0.0,
-                    "hallucination_terms": [],
-                    "overall_score": 92.0,
-                }
+                "correct_selections": 3 if successful else 0,
+                "evaluated_selections": 4 if successful else 0,
             },
             "performance": {
                 "total_execution_time_seconds": 12.5 if executed else None,
                 "average_execution_time_seconds": 12.5 if executed else None,
-                "task_time_totals_seconds": {"Tech Job Researcher": 12.5}
-                if executed
-                else {},
-                "task_time_averages_seconds": {"Tech Job Researcher": 12.5}
-                if executed
-                else {},
-                "successful_llm_calls": 2 if executed else 0,
+                "successful_llm_calls": 2 if successful else 0,
                 "failed_llm_calls": failed,
-                "total_llm_calls": 2 + failed if executed else 0,
-                "input_tokens": 100 if executed else None,
-                "output_tokens": 50 if executed else None,
-                "total_tokens": 150 if executed else None,
-                "cases_with_token_usage": 1 if executed else 0,
-                "token_usage_missing_calls": 0,
-                "token_usage_complete": bool(executed),
+                "total_llm_calls": (2 + failed) if executed else 0,
+                "input_tokens": 100 if successful else None,
+                "output_tokens": 50 if successful else None,
+                "total_tokens": 150 if successful else None,
                 "api_failures": failed,
-                "retries": None,
-                "retries_note": "Not separately exposed; see api_failures.",
-                "tool_calls": 3,
-                "failed_tool_calls": 0,
             },
             "failed_cases": (
                 [
@@ -309,27 +242,24 @@ def _render_dashboard(reports_dir: str) -> None:
     render_evaluation_tab(reports_dir)
 
 
-def _render_full_app() -> None:
-    from crew_resume_agent.ui import render_app
-
-    render_app()
-
-
-def _flatten_dataframe_columns(at: AppTest) -> set[str]:
-    labels: set[str] = set()
-    for element in at.dataframe:
-        frame = element.value
-        if "Metric" in frame.columns:
-            labels.update(str(value) for value in frame["Metric"].tolist())
-        if "Value" in frame.columns:
-            labels.update(str(value) for value in frame["Value"].tolist())
-        for column in frame.columns:
-            if column not in ("Metric", "Value"):
-                labels.add(str(column))
-    return labels
+EXPECTED_METRIC_LABELS = {
+    "Dataset cases",
+    "Selected cases",
+    "Workflow executions",
+    "Validation rejections",
+    "Task completion rate",
+    "Answer / task accuracy",
+    "Tool usage accuracy",
+    "Failure rate",
+    "Validation rejection accuracy",
+    "Total execution time",
+    "Average execution time",
+    "LLM calls",
+    "Total tokens",
+}
 
 
-def test_evaluation_tab_renders_all_metrics(tmp_path: Path) -> None:
+def test_evaluation_tab_renders_basic_metrics_only(tmp_path: Path) -> None:
     _write_report(
         tmp_path,
         "live",
@@ -345,46 +275,33 @@ def test_evaluation_tab_renders_all_metrics(tmp_path: Path) -> None:
 
     assert not at.exception
     metric_labels = {metric.label for metric in at.metric}
-    assert {
-        "Dataset cases",
-        "Selected cases",
-        "Workflow executions",
-        "Validation rejections",
-        "Task completion rate",
-        "Answer / task accuracy",
-        "Tool usage accuracy",
-        "Failure rate",
+    assert metric_labels == EXPECTED_METRIC_LABELS
+    for unsupported in (
         "Clarifier check pass rate",
-        "Validation rejection accuracy",
         "Tool output utilization",
         "Relevance",
-        "Completeness",
-        "Correctness",
-        "Clarity",
         "Overall quality",
         "Unsupported-claim rate",
-        "Total execution time",
-        "Average execution time",
-        "LLM calls",
-        "Total tokens",
         "Expected tool coverage",
         "Total tool calls",
-    } <= metric_labels
-    assert "Expected tool coverage" in metric_labels
-
-    cell_labels = _flatten_dataframe_columns(at)
-    for spec in (
-        COUNT_FIELDS,
-        QUALITY_FIELDS,
-        TASK_FIELDS,
-        TOOL_FIELDS,
-        PERFORMANCE_FIELDS,
-        AGENT_FIELDS,
     ):
-        for _key, label, _kind in spec:
-            assert label in cell_labels, label
-    assert len(at.expander) >= 1
-    assert any("all metrics" in expander.label for expander in at.expander)
+        assert unsupported not in metric_labels
+
+    metrics = {metric.label: metric.value for metric in at.metric}
+    assert metrics["Dataset cases"] == "24"
+    assert metrics["Task completion rate"] == "100.00%"
+    assert metrics["Answer / task accuracy"] == "100.00%"
+    assert metrics["Tool usage accuracy"] == "75.00%"
+    assert metrics["Failure rate"] == "0.00%"
+    assert metrics["Validation rejection accuracy"] == "N/A"
+    assert metrics["Total tokens"] == "150"
+    assert any("100 input" in caption.value and "50 output" in caption.value for caption in at.caption)
+    assert any("4 / 4 agent tasks completed" in caption.value for caption in at.caption)
+
+    assert len(at.expander) == 1
+    assert at.expander[0].label == "All case results (1)"
+    frame = at.dataframe[0].value
+    assert {"Case ID", "Status", "Workflow executed", "Error"} <= set(frame.columns)
 
 
 def test_evaluation_tab_switches_between_reports(tmp_path: Path) -> None:
@@ -418,17 +335,19 @@ def test_evaluation_tab_switches_between_reports(tmp_path: Path) -> None:
     assert at.selectbox[0].value == "failed_live"
     assert at.warning
     assert at.metric[0].value == "24"
+    assert any("X01" in expander.label for expander in at.expander)
+    metrics = {metric.label: metric.value for metric in at.metric}
+    assert metrics["Failure rate"] == "100.00%"
+    assert metrics["Task completion rate"] == "N/A"
 
     at.selectbox[0].select("dry").run()
     assert not at.exception
     metrics = {metric.label: metric.value for metric in at.metric}
     assert metrics["Workflow executions"] == "0"
     assert metrics["Task completion rate"] == "N/A"
-    # The headline card appears first; the tool-details card later repeats it.
-    tool_output_values = [
-        metric.value for metric in at.metric if metric.label == "Tool output utilization"
-    ]
-    assert tool_output_values[0] == "N/A"
+    assert metrics["Answer / task accuracy"] == "N/A"
+    assert metrics["Tool usage accuracy"] == "N/A"
+    assert metrics["LLM calls"] == "0"
     assert any("dry-run report" in info.value for info in at.info)
 
 
@@ -465,12 +384,17 @@ def test_full_app_has_evaluation_tab(
     assert "Evaluation" in tab_labels
     assert "Resume & Job Details" in tab_labels
     assert "Groq API Key" in tab_labels
-    # The Evaluation tab defaulted to the live report and its metrics rendered.
-    assert {metric.label for metric in at.metric} >= {
+    # The Evaluation tab defaulted to the live report and its basic metrics rendered.
+    metric_labels = {metric.label for metric in at.metric}
+    assert metric_labels >= {
         "Task completion rate",
         "Answer / task accuracy",
-        "Overall quality",
+        "Tool usage accuracy",
+        "Failure rate",
+        "Total execution time",
+        "Total tokens",
     }
+    assert "Overall quality" not in metric_labels
     assert {button.label for button in at.get("download_button")} >= {
         "Download JSON",
     }

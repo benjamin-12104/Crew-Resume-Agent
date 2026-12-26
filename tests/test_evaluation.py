@@ -99,16 +99,24 @@ def test_trace_collector_hooks_llm_calls_and_measures_token_deltas(
     assert LLM.call is fake_call
 
 
-def test_trace_collector_hooks_real_provider_subclass(
+def test_trace_collector_hooks_real_create_llm_call(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Real ``LLM(...)`` objects are provider subclasses (e.g. OpenAICompletion).
+    """The tracer must wrap the concrete LLM class returned by create_llm.
 
-    Patching only ``crewai.llm.LLM.call`` misses those overrides, and CrewAI
-    imports the native provider lazily when ``create_llm`` is first called. The
-    tracer must load and wrap that concrete class before the workflow runs.
+    ``create_llm`` returns a ``RateLimitedGroqLLM`` (a LiteLLM-backed LLM
+    subclass); patching only crewai's base method would miss that override.
     """
+    from crew_resume_agent import crew
     from crew_resume_agent.crew import create_llm
+
+    class _StubPacer:
+        min_interval = 0.0
+
+        def wait(self) -> float:
+            return 0.0
+
+    monkeypatch.setattr(crew, "get_request_pacer", lambda max_rpm: _StubPacer())
 
     agent = SimpleNamespace(id="agent-1", role="Tech Job Researcher")
     task = SimpleNamespace(
@@ -122,8 +130,8 @@ def test_trace_collector_hooks_real_provider_subclass(
         llm = create_llm("test-key")
         provider_cls = type(llm)
 
-        def fake_completions(
-            self: Any, messages: Any, *args: Any, **kwargs: Any
+        def fake_non_streaming(
+            self: Any, params: Any, *args: Any, **kwargs: Any
         ) -> str:
             self._token_usage["prompt_tokens"] += 11
             self._token_usage["completion_tokens"] += 7
@@ -131,9 +139,11 @@ def test_trace_collector_hooks_real_provider_subclass(
             self._token_usage["successful_requests"] += 1
             return "provider answer"
 
-        # The tracer already wrapped provider_cls.call; patching the lower
-        # _call_completions layer lets the real wrapper run without network.
-        monkeypatch.setattr(provider_cls, "_call_completions", fake_completions)
+        # The tracer already wrapped provider_cls.call; stubbing the network
+        # layer lets the real wrapper run without a provider request.
+        monkeypatch.setattr(
+            provider_cls, "_handle_non_streaming_response", fake_non_streaming
+        )
         assert llm.call("hello", from_task=task, from_agent=agent) == "provider answer"
 
     calls = tracer.snapshot()["llm_calls"]

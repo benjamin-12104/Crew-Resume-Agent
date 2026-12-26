@@ -20,6 +20,7 @@ import streamlit as st
 
 from .config import default_groq_api_key, has_serper_key
 from .evaluation_tab import render_evaluation_tab
+from .progress import WorkProgress
 from .workflow import analyze_worker, generate_worker
 
 
@@ -36,6 +37,7 @@ STATE_DEFAULTS: dict[str, Any] = {
     "results": None,
     "error": None,
     "just_completed": False,
+    "last_progress": None,
 }
 
 # Keys removed when the user clicks "Start New".
@@ -48,6 +50,7 @@ RESET_KEYS = [
     "results",
     "error",
     "just_completed",
+    "last_progress",
     # Widget keys
     "resume_uploader",
     "job_url",
@@ -67,13 +70,13 @@ CSS = """
     border-bottom: 1px solid #e2e8f0;
     padding-bottom: 1.1rem;
     margin-bottom: 1.5rem;
-    color: lightblue
+    color: #475569;
 }
 .hero h1 {
     margin: 0 0 0.35rem 0;
     font-size: 1.9rem;
     line-height: 1.2;
-    color: #0f172a;
+    color: #475569;
     letter-spacing: -0.02em;
 }
 .hero p {
@@ -134,29 +137,93 @@ def _reset_app() -> None:
 # Background worker helper
 # ---------------------------------------------------------------------------
 
+_STEP_STATUS_MARKERS = {
+    "active": "In progress",
+    "done": "Done",
+    "error": "Failed",
+}
+
+
+def _progress_label(snapshot: dict[str, Any], fallback: str) -> str:
+    """Short always-visible label for the collapsed status dropdown."""
+    agent = snapshot.get("current_agent")
+    action = snapshot.get("current_action")
+    if agent:
+        return f"Working: {agent} — {action or 'working'}"
+    if action:
+        return f"Working: {action}"
+    return fallback
+
+
+def _progress_details(snapshot: dict[str, Any]) -> str:
+    """Markdown shown inside the expandable work-details dropdown."""
+    lines = [f"**Phase:** {snapshot.get('phase_label') or 'Working'}"]
+    agent = snapshot.get("current_agent")
+    action = snapshot.get("current_action")
+    lines.append(f"**Current agent:** {agent or 'Starting…'}")
+    lines.append(f"**Doing now:** {action or 'Getting ready'}")
+    steps = snapshot.get("steps") or []
+    if steps:
+        lines.append("")
+        lines.append("**Work steps**")
+        for step in steps[-15:]:
+            marker = _STEP_STATUS_MARKERS.get(step.get("status", ""), "Step")
+            lines.append(
+                f"- **{marker}:** {step.get('agent')} — {step.get('action')}"
+            )
+    else:
+        lines.append("")
+        lines.append("_Waiting for the first agent to start…_")
+    return "\n".join(lines)
+
+
+def _render_saved_work_details() -> None:
+    """Keep the last phase's agent work log available as a dropdown."""
+    snapshot = st.session_state.get("last_progress")
+    if not snapshot:
+        return
+    with st.expander("Show agent work details", expanded=False):
+        st.markdown(_progress_details(snapshot))
+
+
 def _run_worker_in_background(
     target: Callable[..., None],
     args: tuple[Any, ...],
     message: str,
+    progress: WorkProgress | None = None,
 ) -> tuple[str, Any]:
-    """Run a worker in a thread and wait for its result while showing a message.
+    """Run a worker in a thread and wait for its result while showing progress.
+
+    A collapsed ``st.status`` dropdown shows which agent is currently working
+    and updates its contents with the work log as CrewAI events arrive.
 
     Returns:
         The ``(kind, payload)`` tuple put on the queue by the worker.
     """
-    status_area = st.empty()
-    status_area.info(message)
+    progress = progress or WorkProgress(message)
+    worker_status = st.status(message, expanded=False, state="running")
+    progress_details = worker_status.empty()
+    progress_details.markdown(_progress_details(progress.snapshot()))
 
     result_queue: "queue.Queue" = queue.Queue()
     worker = threading.Thread(
         target=target,
-        args=(*args, result_queue),
+        args=(*args, result_queue, progress),
         daemon=True,
     )
     worker.start()
 
     kind, payload = "failed", "The process stopped unexpectedly."
+    last_version = -1
     while True:
+        snapshot = progress.snapshot()
+        if snapshot["version"] != last_version:
+            worker_status.update(
+                label=_progress_label(snapshot, message),
+                state="running",
+            )
+            progress_details.markdown(_progress_details(snapshot))
+            last_version = snapshot["version"]
         try:
             kind, payload = result_queue.get(timeout=0.2)
             break
@@ -169,7 +236,18 @@ def _run_worker_in_background(
                 break
 
     worker.join(timeout=1)
-    status_area.empty()
+    snapshot = progress.snapshot()
+    if kind == "finished":
+        worker_status.update(
+            label="Agents finished their work",
+            state="complete",
+        )
+    else:
+        worker_status.update(
+            label="Work stopped with an error",
+            state="error",
+        )
+    progress_details.markdown(_progress_details(snapshot))
     return kind, payload
 
 
@@ -287,6 +365,7 @@ def _render_questions(top_notice: Any) -> None:
         "Your original inputs stay locked. Only answer what applies to you; "
         "leave the rest blank."
     )
+    _render_saved_work_details()
 
     for index, question in enumerate(questions):
         st.text_area(
@@ -357,6 +436,8 @@ def _render_results(top_notice: Any) -> None:
     if st.session_state.get("just_completed"):
         st.session_state.just_completed = False
         st.toast("Process completed!", icon="✅")
+
+    _render_saved_work_details()
 
     with st.sidebar:
         st.markdown("## Resume Preview")
@@ -459,12 +540,15 @@ def _render_tailor_tab() -> None:
     # State: phase 1 — research + profile + follow-up questions
     # ------------------------------------------------------------------
     elif phase == "analyzing":
+        progress = WorkProgress("Analyzing job posting and candidate profile")
         kind, payload = _run_worker_in_background(
             analyze_worker,
             (st.session_state.run_inputs,),
             "Analyzing the job posting, your resume, and your GitHub profile. "
             "This can take a minute — please wait.",
+            progress,
         )
+        st.session_state.last_progress = progress.snapshot()
         if kind == "finished":
             st.session_state.analysis = payload
             if payload.get("questions"):
@@ -488,6 +572,9 @@ def _render_tailor_tab() -> None:
     # State: phase 2 — tailored resume + interview preparation
     # ------------------------------------------------------------------
     elif phase == "generating":
+        progress = WorkProgress(
+            "Creating tailored resume and interview preparation materials"
+        )
         kind, payload = _run_worker_in_background(
             generate_worker,
             (
@@ -497,7 +584,9 @@ def _render_tailor_tab() -> None:
             ),
             "Creating your tailored resume and interview preparation materials. "
             "This can take a couple of minutes — please wait.",
+            progress,
         )
+        st.session_state.last_progress = progress.snapshot()
         if kind == "finished":
             st.session_state.results = payload
             st.session_state.phase = "completed"
@@ -520,6 +609,7 @@ def _render_tailor_tab() -> None:
         top_notice.error(
             f"Generation failed: {st.session_state.error or 'Unknown error'}"
         )
+        _render_saved_work_details()
 
     # Allow starting over from any idle screen after the initial submit.
     if phase in ("questions", "completed", "error"):

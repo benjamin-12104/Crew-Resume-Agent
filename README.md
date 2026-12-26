@@ -25,7 +25,7 @@ The app uses **Groq's `openai/gpt-oss-120b`** model for the AI work and a **loca
 
 | Library | Purpose |
 |---|---|
-| `streamlit` | Web UI: upload form, loading state, questions, sidebar resume preview, results tabs, downloads. |
+| `streamlit` | Web UI: upload form, live agent progress, questions, sidebar resume preview, results tabs, downloads. |
 | `crewai` | Multi-agent orchestration (Agents, Tasks, Crew, LLM). |
 | `crewai-tools` | Tools used by agents: `SerperDevTool`, `ScrapeWebsiteTool`, `PDFSearchTool`. |
 | `pymupdf` | Extracts full text from the uploaded PDF resume (`ReadResumePDFTool`). |
@@ -39,7 +39,7 @@ The app uses **Groq's `openai/gpt-oss-120b`** model for the AI work and a **loca
 | Service / Model | Purpose |
 |---|---|
 | **Groq API — `openai/gpt-oss-120b`** | LLM that powers all agents and follow-up questions. API key can come from `.env` or the UI. |
-| **Groq free-tier limits** | 10 requests/min, 100 requests/day, 8K tokens/min, 200K tokens/day. Each crew is paced with `max_rpm=2` and concise outputs to stay within these limits. |
+| **Groq free-tier limits** | 10 requests/min, 100 requests/day, 8K tokens/min, 200K tokens/day. Every LLM call (including follow-up questions) is paced globally at `CREW_MAX_RPM = 2`, hidden SDK/CrewAI retries are disabled, and daily RPD/TPD quota errors fail immediately with an actionable message. |
 | **Serper API** | Google search results used by agents when researching the job and candidate. |
 | **`sentence-transformers/all-MiniLM-L6-v2`** | Local embedding model used for semantic PDF resume search. No API key needed. |
 
@@ -58,7 +58,7 @@ writing your final documents.
 | **Personal Profiler** | Reads the PDF resume, GitHub profile, and personal write-up and builds a profile of skills, projects, experience, and strengths. |
 
 After those two agents finish, a short AI call compares the job requirements
-with the candidate profile and returns **up to 5 optional follow-up questions**
+with the candidate profile and returns **up to 3 optional follow-up questions**
 about missing or unclear information (for example: missing metrics, project
 scope, or job-required tools you may have used). If nothing important is
 missing, no questions are shown and the app continues automatically.
@@ -76,7 +76,10 @@ directly to the UI.
 ### Progress, questions, and results in the UI
 
 - When you click **Generate**, all original inputs are immediately **locked/frozen**.
-- A simple loading message is shown while the AI works (no agent-by-agent details).
+- While each phase runs, a **collapsible status dropdown** shows which agent is
+  currently working, what it is doing (for example, using a tool), and a work
+  log of agent steps and tool activity. The last phase's work log stays
+  available in a **Show agent work details** dropdown after the phase ends.
 - If the AI needs more information, an **Additional Information** screen appears
   with optional question boxes and two buttons: **Continue & Generate** and
   **Skip & Generate**. Your original inputs stay locked during this step.
@@ -109,10 +112,10 @@ crew-resume-agent/
 │   ├── test_dataset.json     # 24 test cases (normal/complex/invalid/empty/edge/insufficient)
 │   ├── fixtures.py           # Deterministic resume PDFs and localhost job/GitHub pages
 │   ├── tracer.py             # Temporary LLM/token/tool/task trace collection
-│   ├── metrics.py            # Keyword, quality, token, and timing metrics
-│   ├── tool_evaluator.py     # Tool usage checks and output-utilization heuristic
-│   ├── agent_evaluator.py    # Per-agent and clarifier scoring
-│   ├── report_generator.py   # JSON / CSV / Markdown report writer
+│   ├── metrics.py            # Deterministic scoring helpers behind the basic metrics
+│   ├── tool_evaluator.py     # Internal tool-selection checks used for tool usage accuracy
+│   ├── agent_evaluator.py    # Internal per-agent checks used for task/answer accuracy
+│   ├── report_generator.py   # Basic-metrics JSON / CSV / Markdown report writer
 │   └── reports/              # Generated reports
 ├── tests/                    # Pytest suite (no API calls)
 │   ├── conftest.py
@@ -120,16 +123,20 @@ crew-resume-agent/
 │   ├── test_agents.py
 │   ├── test_tools.py
 │   ├── test_evaluation.py
-│   └── test_evaluation_tab.py
+│   ├── test_evaluation_tab.py
+│   ├── test_progress.py
+│   └── test_rate_limit.py
 └── src/
     └── crew_resume_agent/
         ├── __init__.py       # Package entry point (launches the Streamlit app)
         ├── app.py            # Streamlit script entry point
         ├── config.py         # Model, rate-limit, and environment settings
+        ├── rate_limit.py     # Global request pacer and Groq 429 handling
         ├── tools.py          # PDF reader, PDF search, scraper, web search tools
         ├── crew.py           # Agents, tasks, prompts, and crew runs
+        ├── progress.py       # Thread-safe live agent/tool progress for the UI
         ├── workflow.py       # Background workers and temporary PDF handling
-        ├── evaluation_tab.py # Read-only Evaluation dashboard tab (reads saved reports)
+        ├── evaluation_tab.py # Read-only basic Evaluation dashboard tab
         └── ui.py             # Streamlit page, state machine, and results display
 ```
 
@@ -199,19 +206,22 @@ uv run crew-resume-agent
 3. **Groq API Key** tab: enter your key (pre-filled from `.env` if present; shown masked).
 4. Click **Generate Tailored Resume & Interview Prep**.
    - Inputs lock immediately.
-   - A simple loading message is shown while the AI analyzes the job and your background.
+   - A collapsible status dropdown shows the active agent and its work while
+     the AI analyzes the job and your background. The rest of the form stays
+     visible but locked.
 5. **Additional Information (if the AI asks):**
-   - The AI may ask up to 5 optional questions about missing or unclear details.
+   - The AI may ask up to 3 optional questions about missing or unclear details.
    - Answer what you can, add anything else in the extra box, then click **Continue & Generate**.
    - Or click **Skip & Generate** to continue with your existing information.
 6. When generation finishes, a **Process completed** notification appears at the top and a preview of your tailored resume appears in the sidebar.
 7. Review and download from the **Tailored Resume** and **Interview Questions & Talking Points** tabs.
 8. Click **Start New** to unlock the inputs for another run.
-9. Open the **Evaluation** tab at any time to view every metric from saved
-   evaluation reports (scope, execution counts, accuracy, tool usage, output
-   quality, per-agent metrics, performance, failed cases, recommendations, and
-   report downloads). Use the **Evaluation report** selector to switch between
-   reports such as `dry_run`, `live_full_attempt`, and `smoke_live`.
+9. Open the **Evaluation** tab at any time to view basic metrics from saved
+   evaluation reports (scope, execution counts, task completion, answer
+   accuracy, tool usage accuracy, failure rate, validation rejection accuracy,
+   execution time, LLM call/token/failure counts, failed cases, recommendations,
+   and report downloads). Use the **Evaluation report** selector to switch
+   between reports such as `dry_run`, `live_full_attempt`, and `smoke_live`.
 
 ---
 
@@ -231,32 +241,53 @@ The app loads these with `python-dotenv` (see `src/crew_resume_agent/config.py`)
 
 ```python
 GROQ_API_BASE_URL = "https://api.groq.com/openai/v1"
-GROQ_LLM_MODEL = "openai/openai/gpt-oss-120b"
+GROQ_LLM_MODEL = "groq/openai/gpt-oss-120b"
 GROQ_MAX_TOKENS = 1536
 CREW_MAX_RPM = 2
-MAX_CLARIFICATION_QUESTIONS = 5
+GROQ_RATE_LIMIT_MAX_RETRIES = 1
+GROQ_MAX_RETRY_WAIT_SECONDS = 65
+MAX_CLARIFICATION_QUESTIONS = 3
 ```
 
-The `LLM` itself is created in `crew.py` (`create_llm`):
+The `LLM` itself is created in `crew.py` (`create_llm`) as a
+`RateLimitedGroqLLM`:
 
 ```python
-LLM(
+RateLimitedGroqLLM(
     model=GROQ_LLM_MODEL,
     base_url=GROQ_API_BASE_URL,
     api_key=groq_api_key,
     max_tokens=GROQ_MAX_TOKENS,
-    reasoning_effort="low",
     temperature=0.2,
+    is_litellm=True,
+    num_retries=0,
+    max_retries=0,
 )
 ```
 
-Why the model name has two `openai/` parts: CrewAI uses the first part as the provider
-name and sends the rest as the model ID. Groq's actual model ID is `openai/gpt-oss-120b`.
+Why the model name is `groq/openai/gpt-oss-120b`: CrewAI has no native Groq
+provider, so the `groq/` prefix routes through CrewAI's LiteLLM fallback.
+LiteLLM strips the `groq/` prefix and sends `openai/gpt-oss-120b` to Groq's
+OpenAI-compatible endpoint. (`crewai[litellm]` is installed for this path.)
 
 Rate-limit choices:
-- `max_rpm=2` per crew keeps requests below the 10 requests/minute limit and helps stay under the 8K tokens/minute limit.
-- `max_tokens=1536` and concise task prompts reduce token usage. (The reasoning model can return an empty answer if this is set too low.)
-- `max_iter=3` on each agent limits extra tool-use loops and keeps request counts low.
+- `RateLimitedGroqLLM.call` wraps every LLM attempt with a process-wide
+  `RequestPacer` at `CREW_MAX_RPM=2` (about 30.5 seconds between request starts),
+  including the direct clarifier call and across both crews.
+- `is_litellm=True`, `num_retries=0`, `max_retries=0`, and `max_retry_limit=0`
+  disable hidden CrewAI, LiteLLM, and OpenAI SDK retries so one failed request
+  is not silently multiplied into several.
+- A short per-minute 429 is retried at most once after the server's suggested
+  wait (only when the wait is at most 65 seconds). Daily RPD/TPD quota errors
+  are never retried; they raise an actionable `GroqRateLimitError`.
+- `max_tokens=1536` and concise task prompts reduce token usage. (The reasoning
+  model can return an empty answer if this is set too low.)
+- `max_iter=2` on each agent limits extra tool-use loops and keeps request counts
+  low.
+- The free-tier **daily** cap (100 requests/day) is independent of `max_rpm`:
+  one full workflow uses roughly 7–9 requests, so a few full runs exhaust the
+  day. Lowering RPM cannot restore daily quota; wait for reset, use another key,
+  or run fewer live cases.
 
 ### Embedding settings (`src/crew_resume_agent/tools.py`)
 
@@ -282,21 +313,17 @@ PDFSearchTool(
 uv run python - <<'PY'
 import os
 from dotenv import load_dotenv
-from crewai import LLM
+from crew_resume_agent.crew import create_llm
 
 load_dotenv(".env")
-llm = LLM(
-    model="openai/openai/gpt-oss-120b",
-    base_url="https://api.groq.com/openai/v1",
-    api_key=os.environ["GROQ_API_KEY"],
-    max_tokens=400,
-    reasoning_effort="low",
-)
+llm = create_llm(os.environ["GROQ_API_KEY"])
 print(llm.call("Reply with exactly: GROQ_OK"))
 PY
 ```
 
-Expected output: `GROQ_OK`.
+Expected output: `GROQ_OK`. This uses the app's paced, rate-limit-aware LLM path.
+If Groq's free-tier daily quota is exhausted, it raises a clear
+`GroqRateLimitError` instead of retrying the same failed request.
 
 ### Test the embedding model
 
@@ -321,9 +348,9 @@ Expected output: `Embedding size: 384`.
 | `SERPER_API_KEY is missing` | Add `SERPER_API_KEY=...` to `.env` and restart the app. |
 | `Please provide: Groq API Key` | Paste a Groq key in the UI section or set `GROQ_API_KEY` in `.env`. |
 | Groq 401 / invalid API key | Check the key at https://console.groq.com/keys. |
-| Groq 429 / rate limit | Free-tier limits are 10 req/min, 100 req/day, 8K tokens/min, 200K tokens/day. Wait and try again; avoid running multiple generations at once. |
+| Groq 429 / rate limit | Free-tier limits are 10 req/min, 100 req/day, 8K tokens/min, 200K tokens/day. The app already paces requests at 2/min and does not retry exhausted daily quota. If the error mentions `requests per day (RPD)`/`tokens per day (TPD)` with `Limit 100, Used 100`, the daily quota is exhausted: wait for reset, use a key with remaining quota, or run fewer live cases. Lowering `max_rpm` cannot raise the daily cap. |
 | Empty AI response | `GROQ_MAX_TOKENS` is too low for the reasoning model; keep it around 1000–2000. |
-| Generation is slow | The crews are intentionally paced with `max_rpm=2` to respect Groq's limits. |
+| Generation is slow | The crews are intentionally paced at 2 requests/minute (`~30.5s` between request starts) to respect Groq's per-minute limits. |
 | Upload rejected | Resume must be a `.pdf` file with selectable text (not a scanned image). |
 | Inputs are disabled | Inputs stay locked while running and after results load. Click **Start New** to unlock. |
 | Embedding model download fails | Ensure internet access once, or keep `~/.cache/huggingface` populated. |
@@ -376,12 +403,14 @@ After generating a report (or using the included examples under
 uv run streamlit run src/crew_resume_agent/app.py
 ```
 
-The tab shows every metric from the selected report, including scope,
-execution counts, task completion and accuracy, tool usage, output quality,
-per-agent performance, timing/LLM/token metrics, failed cases,
-recommendations, and JSON/CSV/Markdown downloads. The report is chosen from
-the **Evaluation report** dropdown; **Refresh reports** reloads the folder
-after you generate a new report from the CLI.
+The tab shows the basic metrics from the selected report: scope and execution
+counts, task completion rate, answer accuracy, tool usage accuracy, failure
+rate, validation rejection accuracy, execution time, LLM call/token/failure
+counts, failed cases, recommendations, an all-case results table, and
+JSON/CSV/Markdown downloads. The report is chosen from the **Evaluation report**
+dropdown; **Refresh reports** reloads the folder after you generate a new report
+from the CLI. No per-agent breakdowns, quality heuristics, or output text are
+included in the saved reports or UI.
 
 See **[EVALUATION_GUIDE.md](EVALUATION_GUIDE.md)** for the dataset schema,
 metric definitions, every new file, CLI options, and an example report.

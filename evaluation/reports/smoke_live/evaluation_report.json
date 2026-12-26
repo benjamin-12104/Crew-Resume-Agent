@@ -27,20 +27,7 @@
       "answer_accuracy": null,
       "tool_usage_accuracy": 50.0,
       "failure_rate": 100.0,
-      "clarifier_pass_rate": 0.0,
-      "validation_rejection_accuracy": null,
-      "tool_output_utilization_rate": null,
-      "output_quality": {
-        "relevance": null,
-        "completeness": null,
-        "correctness": null,
-        "clarity": null,
-        "overall_quality": null,
-        "hallucination_checked_outputs": 0,
-        "hallucinating_outputs": 0,
-        "hallucination_rate": null,
-        "hallucination_terms": []
-      }
+      "validation_rejection_accuracy": null
     },
     "task_counts": {
       "completed_tasks": 0,
@@ -51,143 +38,19 @@
     "tool_counts": {
       "total_calls": 1,
       "failed_calls": 0,
-      "incorrect_calls": 0,
-      "unnecessary_or_duplicate_calls": 0,
-      "expected_tools_found": 1,
-      "expected_tools_total": 2,
-      "expected_tool_coverage": 50.0,
       "correct_selections": 1,
-      "evaluated_selections": 2,
-      "tool_usage_accuracy": 50.0,
-      "utilization_checked_calls": 0,
-      "utilized_calls": 0,
-      "tool_output_utilization_rate": null
-    },
-    "agents": {
-      "Tech Job Researcher": {
-        "cases_evaluated": 0,
-        "tasks_completed": 0,
-        "task_completion_rate": null,
-        "accuracy_correct_outputs": 0,
-        "output_accuracy": null,
-        "average_relevance": null,
-        "average_completeness": null,
-        "average_correctness": null,
-        "average_clarity": null,
-        "average_quality_score": null,
-        "tool_usage_accuracy": null,
-        "tool_calls": 0,
-        "expected_tools_found": 0,
-        "expected_tools_total": 0,
-        "expected_tool_coverage": null,
-        "tool_output_utilization_rate": null,
-        "average_task_duration_seconds": null,
-        "total_task_duration_seconds": null,
-        "hallucination_checked_cases": 0,
-        "hallucinating_cases": 0,
-        "hallucination_rate": null,
-        "hallucination_terms": [],
-        "overall_score": null
-      },
-      "Personal Profiler for Engineers": {
-        "cases_evaluated": 0,
-        "tasks_completed": 0,
-        "task_completion_rate": null,
-        "accuracy_correct_outputs": 0,
-        "output_accuracy": null,
-        "average_relevance": null,
-        "average_completeness": null,
-        "average_correctness": null,
-        "average_clarity": null,
-        "average_quality_score": null,
-        "tool_usage_accuracy": null,
-        "tool_calls": 0,
-        "expected_tools_found": 0,
-        "expected_tools_total": 0,
-        "expected_tool_coverage": null,
-        "tool_output_utilization_rate": null,
-        "average_task_duration_seconds": null,
-        "total_task_duration_seconds": null,
-        "hallucination_checked_cases": 0,
-        "hallucinating_cases": 0,
-        "hallucination_rate": null,
-        "hallucination_terms": [],
-        "overall_score": null
-      },
-      "Resume Strategist for Engineers": {
-        "cases_evaluated": 0,
-        "tasks_completed": 0,
-        "task_completion_rate": null,
-        "accuracy_correct_outputs": 0,
-        "output_accuracy": null,
-        "average_relevance": null,
-        "average_completeness": null,
-        "average_correctness": null,
-        "average_clarity": null,
-        "average_quality_score": null,
-        "tool_usage_accuracy": null,
-        "tool_calls": 0,
-        "expected_tools_found": 0,
-        "expected_tools_total": 0,
-        "expected_tool_coverage": null,
-        "tool_output_utilization_rate": null,
-        "average_task_duration_seconds": null,
-        "total_task_duration_seconds": null,
-        "hallucination_checked_cases": 0,
-        "hallucinating_cases": 0,
-        "hallucination_rate": null,
-        "hallucination_terms": [],
-        "overall_score": null
-      },
-      "Engineering Interview Preparer": {
-        "cases_evaluated": 0,
-        "tasks_completed": 0,
-        "task_completion_rate": null,
-        "accuracy_correct_outputs": 0,
-        "output_accuracy": null,
-        "average_relevance": null,
-        "average_completeness": null,
-        "average_correctness": null,
-        "average_clarity": null,
-        "average_quality_score": null,
-        "tool_usage_accuracy": null,
-        "tool_calls": 0,
-        "expected_tools_found": 0,
-        "expected_tools_total": 0,
-        "expected_tool_coverage": null,
-        "tool_output_utilization_rate": null,
-        "average_task_duration_seconds": null,
-        "total_task_duration_seconds": null,
-        "hallucination_checked_cases": 0,
-        "hallucinating_cases": 0,
-        "hallucination_rate": null,
-        "hallucination_terms": [],
-        "overall_score": null
-      }
+      "evaluated_selections": 2
     },
     "performance": {
       "total_execution_time_seconds": 78.8124,
       "average_execution_time_seconds": 78.8124,
-      "task_time_totals_seconds": {
-        "Tech Job Researcher": 70.7107
-      },
-      "task_time_averages_seconds": {
-        "Tech Job Researcher": 70.7107
-      },
       "successful_llm_calls": 1,
       "failed_llm_calls": 3,
       "total_llm_calls": 4,
       "input_tokens": 373,
       "output_tokens": 47,
       "total_tokens": 420,
-      "cases_with_token_usage": 1,
-      "token_usage_missing_calls": 0,
-      "token_usage_complete": true,
-      "api_failures": 3,
-      "retries": null,
-      "retries_note": "Not exposed as a separate count by CrewAI/provider; surfaced API failures are reported above.",
-      "tool_calls": 1,
-      "failed_tool_calls": 0
+      "api_failures": 3
     },
     "failed_cases": [
       {
@@ -204,10 +67,9 @@
       }
     ],
     "recommendations": [
-      "Only 1 of 24 dataset cases were evaluated in this run. Run the remaining cases (for example with `--case-id` or `--limit`) before treating the metrics as full-dataset results.",
-      "Some executions/API calls failed. Check GROQ_API_KEY and SERPER_API_KEY, inspect the failed case errors, and respect Groq free-tier limits (10 req/min, 100 req/day, 8K tokens/min, 200K tokens/day).",
-      "The follow-up question step did not meet its expected behavior in some cases. Review CLARIFICATION_PROMPT and the missing-information cases.",
-      "Tool selection was not fully correct: verify agents are calling expected tools, check failed tool calls, and remove redundant calls."
+      "Only 1 of 24 dataset cases were selected in this run. Use `--case-id`, `--category`, or `--limit` to cover the cases you need before treating metrics as full-dataset results.",
+      "Some executions/API calls failed. Check GROQ_API_KEY and SERPER_API_KEY and inspect the failed case errors. Groq's free tier allows 100 requests/day: RPM pacing (1-2 requests/minute) cannot restore an exhausted daily quota, so wait for reset or run fewer live cases.",
+      "Tool usage accuracy is below 100%: inspect missing expected tools, failed calls, or duplicate/incorrect tool selections in the failed cases."
     ]
   },
   "cases": [
@@ -215,227 +77,29 @@
       "case_id": "N01",
       "name": "Full-stack engineer matches commerce platform role",
       "category": "normal",
-      "description": "Standard successful case with rich resume, GitHub, write-up, and job posting.",
       "expected_outcome": "success",
       "status": "failed",
       "workflow_executed": true,
       "dry_run": false,
       "execution_time_seconds": 78.8124,
+      "task_completion_pct": null,
+      "task_accuracy_correct": 0,
+      "task_accuracy_evaluated": 0,
+      "tool_usage_accuracy": 50.0,
+      "tool_calls": 1,
+      "failed_tool_calls": 0,
+      "llm_calls_successful": 1,
+      "llm_calls_failed": 3,
+      "input_tokens": 373,
+      "output_tokens": 47,
+      "total_tokens": 420,
       "validation_errors": [],
       "error": "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m6zahh3kew1aeax0m4yb9kjk` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'requests', 'code': 'rate_limit_exceeded'}}",
       "failed_checks": [
         "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m6zahh3kew1aeax0m4yb9kjk` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'requests', 'code': 'rate_limit_exceeded'}}",
         "Missing expected tool: Personal Profiler for Engineers -> read_resume",
         "Clarifier check failed: expected the AI to ask follow-up questions, but none were asked"
-      ],
-      "inputs_summary": {
-        "resume_fixture": "fullstack",
-        "resume_bytes": 5199,
-        "resume_pages": 1,
-        "job_url": "http://localhost:33499/jobs/fullstack.html",
-        "github_url": "http://localhost:33499/github/alex.html",
-        "personal_writeup_chars": 242,
-        "clarification_answers": 3,
-        "has_groq_api_key": true
-      },
-      "outputs": {
-        "research": "",
-        "profile": "",
-        "tailored": "",
-        "interview": ""
-      },
-      "clarifier_questions": [],
-      "clarifications": [],
-      "checks": {
-        "validation": {
-          "errors": [],
-          "expected_fragment": null,
-          "passed": true
-        },
-        "tools": {
-          "tool_usage_accuracy": 50.0,
-          "correct_selections": 1,
-          "evaluated_selections": 2,
-          "expected_tools_total": 2,
-          "expected_tools_found": 1,
-          "expected_tool_coverage": 50.0,
-          "total_calls": 1,
-          "successful_calls": 1,
-          "failed_calls": 0,
-          "incorrect_calls": 0,
-          "unnecessary_or_duplicate_calls": 0,
-          "extra_allowed_calls_count": 0,
-          "tool_output_utilization_rate": null,
-          "utilization_checked_calls": 0,
-          "calls": [
-            {
-              "agent": "Tech Job Researcher",
-              "tool": "scrape",
-              "raw_tool_name": "read_website_content",
-              "tool_args": {
-                "website_url": "http://localhost:33499/jobs/fullstack.html"
-              },
-              "success": true,
-              "allowed_for_agent": true,
-              "duplicate": false,
-              "correct_selection": true,
-              "reasons": [],
-              "duration_seconds": 0.0056,
-              "output_preview": "The following text is scraped website content:\nSenior Full-Stack Engineer - BrightLane - Seattle, WA (Hybrid)\nSenior Full-Stack Engineer\nBrightLane - Seattle, WA (Hybrid)\nAbout the role\nBuild and scale the BrightLane commerce platform used by independent retailers.\nRequirements\n5+ years building web...",
-              "tool_output_utilization": {
-                "evaluated": false,
-                "reason": "agent produced no final output"
-              }
-            }
-          ],
-          "missing_expected": [
-            {
-              "agent": "Personal Profiler for Engineers",
-              "tool": "read_resume",
-              "reason": "expected tool was not used"
-            }
-          ],
-          "per_agent": {
-            "Tech Job Researcher": {
-              "calls": 1,
-              "successful_calls": 1,
-              "failed_calls": 0,
-              "incorrect_calls": 0,
-              "duplicate_calls": 0,
-              "expected_tools_total": 1,
-              "expected_tools_found": 1,
-              "expected_tool_coverage": 100.0,
-              "correct_selections": 1,
-              "evaluated_selections": 1,
-              "tool_usage_accuracy": 100.0,
-              "tool_output_utilization_rate": null,
-              "utilization_checked_calls": 0,
-              "tools_called": [
-                "scrape"
-              ],
-              "expected_tools": [
-                "scrape"
-              ]
-            },
-            "Personal Profiler for Engineers": {
-              "calls": 0,
-              "successful_calls": 0,
-              "failed_calls": 0,
-              "incorrect_calls": 0,
-              "duplicate_calls": 0,
-              "expected_tools_total": 1,
-              "expected_tools_found": 0,
-              "expected_tool_coverage": 0.0,
-              "correct_selections": 0,
-              "evaluated_selections": 1,
-              "tool_usage_accuracy": 0.0,
-              "tool_output_utilization_rate": null,
-              "utilization_checked_calls": 0,
-              "tools_called": [],
-              "expected_tools": [
-                "read_resume"
-              ]
-            },
-            "Resume Strategist for Engineers": {
-              "calls": 0,
-              "successful_calls": 0,
-              "failed_calls": 0,
-              "incorrect_calls": 0,
-              "duplicate_calls": 0,
-              "expected_tools_total": 0,
-              "expected_tools_found": 0,
-              "expected_tool_coverage": null,
-              "correct_selections": 0,
-              "evaluated_selections": 0,
-              "tool_usage_accuracy": null,
-              "tool_output_utilization_rate": null,
-              "utilization_checked_calls": 0,
-              "tools_called": [],
-              "expected_tools": []
-            },
-            "Engineering Interview Preparer": {
-              "calls": 0,
-              "successful_calls": 0,
-              "failed_calls": 0,
-              "incorrect_calls": 0,
-              "duplicate_calls": 0,
-              "expected_tools_total": 0,
-              "expected_tools_found": 0,
-              "expected_tool_coverage": null,
-              "correct_selections": 0,
-              "evaluated_selections": 0,
-              "tool_usage_accuracy": null,
-              "tool_output_utilization_rate": null,
-              "utilization_checked_calls": 0,
-              "tools_called": [],
-              "expected_tools": []
-            }
-          }
-        },
-        "agents": {},
-        "clarifier": {
-          "should_ask": true,
-          "asked": false,
-          "question_count": 0,
-          "passed": false,
-          "reason": "expected the AI to ask follow-up questions, but none were asked",
-          "topic_groups_total": 2,
-          "topic_groups_matched": 0,
-          "topic_coverage": 0.0,
-          "matched_terms": [],
-          "missed_topic_groups": [
-            [
-              "Kubernetes",
-              "GraphQL"
-            ],
-            [
-              "mentor",
-              "team",
-              "leadership"
-            ]
-          ],
-          "questions": []
-        }
-      },
-      "performance": {
-        "execution_time_seconds": 78.8124,
-        "successful_llm_calls": 1,
-        "failed_llm_calls": 3,
-        "total_llm_calls": 4,
-        "input_tokens": 373,
-        "output_tokens": 47,
-        "total_tokens": 420,
-        "token_usage_missing_calls": 0,
-        "token_usage_complete": true,
-        "api_failures": 3,
-        "errors": [
-          "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m6zahh3kew1aeax0m4yb9kjk` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'requests', 'code': 'rate_limit_exceeded'}}",
-          "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m6zahh3kew1aeax0m4yb9kjk` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'requests', 'code': 'rate_limit_exceeded'}}",
-          "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m6zahh3kew1aeax0m4yb9kjk` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'requests', 'code': 'rate_limit_exceeded'}}"
-        ],
-        "per_role": {
-          "Tech Job Researcher": {
-            "successful_calls": 1,
-            "input_tokens": 373,
-            "output_tokens": 47,
-            "total_tokens": 420,
-            "usage_missing_calls": 0
-          }
-        },
-        "task_times": {
-          "Tech Job Researcher": {
-            "total_seconds": 70.7107,
-            "recorded_tasks": 1,
-            "successful": 0,
-            "average_seconds": 70.7107
-          }
-        },
-        "tool_calls": 1,
-        "failed_tool_calls": 0,
-        "tool_time_total_seconds": 0.0056,
-        "retries": null,
-        "retries_note": "CrewAI/provider do not expose a separate retry count; surfaced failures are reported as API failures."
-      }
+      ]
     }
   ]
 }

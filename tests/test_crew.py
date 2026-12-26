@@ -338,31 +338,36 @@ def test_fake_live_run_scores_outputs_and_writes_reports(
     assert summary["counts"]["workflow_executed"] == 2
     assert summary["counts"]["successful_executions"] == 2
     assert summary["counts"]["failed_executions"] == 0
-    assert summary["metrics"]["task_completion_rate"] == 100.0
-    assert summary["metrics"]["answer_accuracy"] == 100.0
-    assert summary["metrics"]["clarifier_pass_rate"] == 100.0
-    # Research/profile fakes are plain text, so the clarity heuristic gives
-    # them 80/100 while resume/interview fakes are structured Markdown.
-    assert summary["metrics"]["output_quality"]["overall_quality"] >= 95.0
-    assert summary["metrics"]["output_quality"]["hallucination_rate"] == 0.0
-    agents = summary["agents"]
-    for role_info in agents.values():
-        assert role_info["cases_evaluated"] == 2
-        assert role_info["task_completion_rate"] == 100.0
-        assert role_info["output_accuracy"] == 100.0
-    # No tool calls in the fake workflow; the two agents with expected tools
-    # score 0%, while agents with no expected tools stay N/A.
-    assert agents["Tech Job Researcher"]["tool_usage_accuracy"] == 0.0
-    assert agents["Personal Profiler for Engineers"]["tool_usage_accuracy"] == 0.0
-    assert agents["Resume Strategist for Engineers"]["tool_usage_accuracy"] is None
-    assert agents["Engineering Interview Preparer"]["tool_usage_accuracy"] is None
+    assert summary["metrics"] == {
+        "task_completion_rate": 100.0,
+        "answer_accuracy": 100.0,
+        "tool_usage_accuracy": 0.0,
+        "failure_rate": 0.0,
+        "validation_rejection_accuracy": None,
+    }
+    assert summary["task_counts"] == {
+        "completed_tasks": 8,
+        "evaluated_tasks": 8,
+        "correct_task_outputs": 8,
+        "evaluated_task_outputs": 8,
+    }
 
     # Fake workflow made no tool calls, so expected tools are missing.
     tools = summary["tool_counts"]
-    assert tools["total_calls"] == 0
-    assert tools["expected_tools_found"] == 0
-    assert tools["expected_tools_total"] == 4  # 2 expected tools x 2 cases
-    assert tools["tool_usage_accuracy"] == 0.0
+    assert tools == {
+        "total_calls": 0,
+        "failed_calls": 0,
+        "correct_selections": 0,
+        "evaluated_selections": 4,
+    }
+    performance = summary["performance"]
+    assert performance["total_llm_calls"] == 0
+    assert performance["successful_llm_calls"] == 0
+    assert performance["failed_llm_calls"] == 0
+    assert performance["api_failures"] == 0
+    assert performance["input_tokens"] is None
+    assert performance["output_tokens"] is None
+    assert performance["total_tokens"] is None
 
     # Missing expected tools make the cases "partially incorrect" in the report.
     assert {item["case_id"] for item in summary["failed_cases"]} == {"N01", "N02"}
@@ -378,9 +383,21 @@ def test_fake_live_run_scores_outputs_and_writes_reports(
     assert json_path.exists() and csv_path.exists() and md_path.exists()
     saved = json.loads(json_path.read_text())
     assert len(saved["cases"]) == 2
-    assert saved["cases"][0]["outputs"]["research"]
+    # Reports keep basic per-case metrics only (no agent/check breakdowns).
+    assert set(saved["cases"][0]) == {
+        "case_id", "name", "category", "expected_outcome", "status",
+        "workflow_executed", "dry_run", "execution_time_seconds",
+        "task_completion_pct", "task_accuracy_correct",
+        "task_accuracy_evaluated", "tool_usage_accuracy", "tool_calls",
+        "failed_tool_calls", "llm_calls_successful", "llm_calls_failed",
+        "input_tokens", "output_tokens", "total_tokens", "validation_errors",
+        "error", "failed_checks",
+    }
+    assert "outputs" not in saved["cases"][0]
+    assert "agents" not in saved["summary"]
     markdown = md_path.read_text()
     assert "Answer / task accuracy | 100.00%" in markdown
+    assert "Overall quality" not in markdown
     assert "N01" in markdown and "N02" in markdown
     with csv_path.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
